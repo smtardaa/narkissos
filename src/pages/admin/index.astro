@@ -1,0 +1,51 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import ProductArt from '../../components/ProductArt.astro';
+import { db } from '../../lib/db';
+import { fmtTRY, fmtUSD, stockLabel, categoryLabel } from '../../lib/shop';
+
+const d = await db();
+const cat = Astro.url.searchParams.get('k') || '';
+const q = (Astro.url.searchParams.get('q') || '').toLocaleLowerCase('tr');
+const all = await d.listProducts({ includeUnpublished: true });
+const charms = all.filter((p) => p.category === 'charm');
+const rows = all.filter((p) => (!cat || p.category === cat) && (!q || (p.name_tr + ' ' + p.slug).toLocaleLowerCase('tr').includes(q)));
+const unread = (await d.listMessages()).filter((m) => !m.is_read).length;
+const flash = Astro.url.searchParams.get('ok');
+const counts = { kilif: 0, charm: 0, set: 0 } as Record<string, number>;
+all.forEach((p) => counts[p.category]++);
+---
+<Admin title="Ürünler">
+  {flash === 'saved' && <p class="a-flash">Ürün kaydedildi.</p>}
+  {flash === 'deleted' && <p class="a-flash">Ürün silindi.</p>}
+  {unread > 0 && <p class="a-flash"><a href="/admin/mesajlar"><b>{unread}</b> okunmamış mesajınız var →</a></p>}
+  <div class="a-title">
+    <h1>Ürünler <small class="muted">({all.length})</small></h1>
+    <a class="btn btn-sm" href="/admin/urun/yeni">+ Yeni ürün</a>
+  </div>
+  <form class="a-tabs" method="get" style="margin-bottom:1rem;align-items:center">
+    <a class:list={['chip', { 'is-active': !cat }]} href="/admin">Tümü</a>
+    {(['kilif', 'charm', 'set'] as const).map((k) => <a class:list={['chip', { 'is-active': cat === k }]} href={`/admin?k=${k}`}>{categoryLabel(k, 'tr')} ({counts[k]})</a>)}
+    {cat && <input type="hidden" name="k" value={cat} />}
+    <input class="input" name="q" value={q} placeholder="Ürün ara…" style="max-width:240px;min-height:40px;margin-left:auto" />
+  </form>
+  <div class="table-wrap">
+    <table class="a-table">
+      <thead><tr><th></th><th>Ad</th><th>Kategori</th><th>Boyut</th><th>Fiyat</th><th>Stok</th><th>Durum</th><th></th></tr></thead>
+      <tbody>
+        {rows.map((p) => (
+          <tr>
+            <td><div class="a-thumb"><ProductArt product={p} charms={charms} alt="" /></div></td>
+            <td><a href={`/admin/urun/${p.id}`}><strong style="font-weight:500">{p.name_tr}</strong></a><br /><small class="muted">/{p.slug}</small></td>
+            <td>{categoryLabel(p.category, 'tr', true)}</td>
+            <td>{p.size ?? '—'}</td>
+            <td>{fmtTRY(p.price_try)}<br /><small class="muted">{fmtUSD(p.price_usd)}</small></td>
+            <td><span class:list={['a-pill', { off: p.stock === 'out_of_stock' }]}>{stockLabel(p.stock, 'tr')}</span></td>
+            <td>{p.published ? <span class="a-pill">Yayında</span> : <span class="a-pill off">Gizli</span>}{p.featured && <span class="a-pill" style="margin-left:4px">★</span>}</td>
+            <td><a class="btn btn--ghost btn-sm" href={`/admin/urun/${p.id}`}>Düzenle</a></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</Admin>

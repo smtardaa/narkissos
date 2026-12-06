@@ -1,0 +1,8 @@
+---
+import ProductDetail from '../../../views/ProductDetail.astro';
+import { getProduct } from '../../../lib/db';
+const product = await getProduct(Astro.params.slug ?? '');
+if (!product || !product.published) return Astro.rewrite('/404');
+Astro.response.headers.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=600');
+---
+<ProductDetail lang="en" product={product} />

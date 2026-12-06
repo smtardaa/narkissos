@@ -1,0 +1,52 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import ContactForm from '../components/ContactForm.astro';
+import { t, type Lang } from '../lib/i18n';
+import { waLink, INSTAGRAM, ETSY, SHOPIER } from '../lib/shop';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const _ = t(lang);
+const tr = lang === 'tr';
+const ig = INSTAGRAM(), etsy = ETSY(), shopier = SHOPIER();
+---
+<Base lang={lang} title={_('navContact')} description={tr ? 'Narkissos ile WhatsApp, Instagram veya iletişim formu üzerinden iletişime geçin.' : 'Contact Narkissos via WhatsApp, Instagram or the contact form.'}>
+  <header class="page-hero container">
+    <h1 class="rise">{_('navContact')}</h1>
+    <p class="rise" style="--d:.08s">{tr ? 'Siparişleriniz, kişiselleştirme talepleriniz ve sorularınız için buradayız.' : 'We’re here for your orders, personalisation requests and questions.'}</p>
+  </header>
+  <div class="container contact">
+    <aside class="channels">
+      <a class="channel reveal" href={waLink(_('waGeneral'))} target="_blank" rel="noopener">
+        <Icon name="whatsapp" size={26} /><div><strong>WhatsApp</strong><span>+90 543 884 06 26</span></div><Icon name="arrow" size={18} />
+      </a>
+      {ig
+        ? <a class="channel reveal" style="--d:.06s" href={ig} target="_blank" rel="noopener"><Icon name="instagram" size={26} /><div><strong>Instagram</strong><span>{tr ? 'DM gönderin' : 'Send a DM'}</span></div><Icon name="arrow" size={18} /></a>
+        : <div class="channel is-soon reveal" style="--d:.06s"><Icon name="instagram" size={26} /><div><strong>Instagram</strong><span>{tr ? 'Çok yakında' : 'Coming soon'}</span></div></div>}
+      {etsy && <a class="channel reveal" href={etsy} target="_blank" rel="noopener"><Icon name="etsy" size={26} /><div><strong>Etsy</strong><span>{tr ? 'Mağazamız' : 'Our shop'}</span></div><Icon name="arrow" size={18} /></a>}
+      {shopier && <a class="channel reveal" href={shopier} target="_blank" rel="noopener"><Icon name="bag" size={26} /><div><strong>Shopier</strong><span>{tr ? 'Mağazamız' : 'Our shop'}</span></div><Icon name="arrow" size={18} /></a>}
+      <p class="hours">{tr ? 'Mesajlarınıza hafta içi 10:00–19:00 arasında, genellikle aynı gün dönüş yapıyoruz.' : 'We usually reply on weekdays between 10:00–19:00, often the same day.'}</p>
+    </aside>
+    <section class="form-wrap reveal" style="--d:.1s" aria-labelledby="form-title">
+      <h2 id="form-title">{tr ? 'Bize yazın' : 'Write to us'}</h2>
+      <ContactForm lang={lang} id="cp" />
+    </section>
+  </div>
+</Base>
+<style>
+  .contact { display: grid; gap: 2.5rem; }
+  .channels { display: grid; gap: .7rem; align-content: start; }
+  .channel { display: flex; align-items: center; gap: 1.1rem; padding: 1.2rem 1.3rem; border: 1px solid var(--line); transition: border-color .3s, background .3s; }
+  .channel > :global(svg:first-child) { color: var(--green); }
+  .channel > :global(svg:last-child) { margin-left: auto; color: var(--fume-300); transition: transform .3s, color .3s; }
+  .channel:hover { border-color: var(--green); background: var(--mist); }
+  .channel:hover > :global(svg:last-child) { transform: translateX(4px); color: var(--green); }
+  .channel div { display: grid; }
+  .channel strong { font-weight: 500; color: var(--fume-700); }
+  .channel span { font-size: var(--fs-sm); color: var(--fume-500); }
+  .is-soon { opacity: .55; }
+  .hours { font-size: var(--fs-sm); color: var(--fume-500); margin-top: 1rem; }
+  .form-wrap { background: var(--paper); padding: clamp(1.4rem, 1rem + 2vw, 2.5rem); }
+  .form-wrap h2 { font-size: var(--fs-lg); margin-bottom: 1.4rem; }
+  @media (min-width: 960px) { .contact { grid-template-columns: 1fr 1.5fr; gap: 4rem; } }
+</style>

@@ -1,0 +1,59 @@
+---
+import Base from '../layouts/Base.astro';
+import ProductCard from '../components/ProductCard.astro';
+import Icon from '../components/Icon.astro';
+import { getProducts } from '../lib/db';
+import { route, t, type Lang } from '../lib/i18n';
+import { WHATSAPP } from '../lib/shop';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const _ = t(lang);
+const all = await getProducts();
+const charms = all.filter((p) => p.category === 'charm');
+// Tüm ürünler basılır, tarayıcıda sadece favoriler gösterilir (localStorage).
+---
+<Base lang={lang} title={_('favTitle')} noindex>
+  <header class="page-hero container">
+    <h1>{_('favTitle')}</h1>
+    <p>{_('favNote')}</p>
+  </header>
+  <div class="container">
+    <div class="grid-products grid-products--4" data-fav-grid>
+      {all.map((p, i) => <div class="fav-item" data-slug={p.slug} hidden><ProductCard product={p} lang={lang} charms={charms} index={i} /></div>)}
+    </div>
+    <div class="empty" data-fav-empty hidden>
+      <Icon name="heart" size={40} />
+      <p>{_('favEmpty')}</p>
+      <a class="btn" href={route('covers', lang)}>{_('heroCta')}</a>
+    </div>
+    <div class="ask" data-fav-ask hidden>
+      <a class="btn" href="#" target="_blank" rel="noopener" data-fav-wa data-wa={WHATSAPP()} data-greeting={lang === 'tr' ? 'Merhaba Narkissos! Favorilerimdeki şu ürünler hakkında bilgi almak istiyorum:' : 'Hello Narkissos! I’d like to ask about these products from my favourites:'}><Icon name="whatsapp" />{_('favAskAll')}</a>
+    </div>
+  </div>
+</Base>
+<style>
+  .fav-item :global(.card) { opacity: 1; transform: none; }
+  .empty { text-align: center; padding: 3rem 1rem 1rem; color: var(--fume-500); display: grid; justify-items: center; gap: 1rem; }
+  .empty :global(svg) { color: var(--green); opacity: .5; }
+  .ask { display: flex; justify-content: center; margin-top: 3rem; }
+</style>
+<script>
+  import { favs } from '../scripts/site';
+  const items = Array.from(document.querySelectorAll<HTMLElement>('.fav-item'));
+  const empty = document.querySelector<HTMLElement>('[data-fav-empty]')!;
+  const ask = document.querySelector<HTMLElement>('[data-fav-ask]')!;
+  const wa = document.querySelector<HTMLAnchorElement>('[data-fav-wa]')!;
+  const grid = document.querySelector<HTMLElement>('[data-fav-grid]')!;
+  function paint() {
+    const list = favs.all();
+    const shown: string[] = [];
+    list.forEach((slug) => { const el = items.find((i) => i.dataset.slug === slug); if (el) { grid.appendChild(el); shown.push(el.querySelector('.card__title')?.textContent?.trim() || slug); } });
+    items.forEach((el) => (el.hidden = !list.includes(el.dataset.slug!)));
+    empty.hidden = shown.length > 0;
+    ask.hidden = shown.length === 0;
+    wa.href = `https://wa.me/${wa.dataset.wa}?text=${encodeURIComponent([wa.dataset.greeting, ...shown.map((s) => '• ' + s)].join('\n'))}`;
+  }
+  window.addEventListener('nk:favs', paint);
+  paint();
+</script>

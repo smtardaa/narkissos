@@ -1,0 +1,30 @@
+---
+import { route, t, type Lang } from '../lib/i18n';
+interface Props { lang: Lang; product?: string; id?: string }
+const { lang, product = '', id = 'cf' } = Astro.props;
+const _ = t(lang);
+---
+<form class="contact-form" data-contact-form novalidate>
+  <input type="hidden" name="lang" value={lang} />
+  <div class="hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off" /></label></div>
+  <div class="row">
+    <div class="field"><label for={`${id}-name`}>{_('formName')}</label><input class="input" id={`${id}-name`} name="name" required maxlength="120" autocomplete="name" /></div>
+    <div class="field"><label for={`${id}-email`}>{_('formEmail')}</label><input class="input" id={`${id}-email`} name="email" type="email" required maxlength="160" autocomplete="email" /></div>
+  </div>
+  <div class="row">
+    <div class="field"><label for={`${id}-phone`}>{_('formPhone')}</label><input class="input" id={`${id}-phone`} name="phone" type="tel" maxlength="40" autocomplete="tel" /></div>
+    <div class="field"><label for={`${id}-product`}>{_('formProduct')}</label><input class="input" id={`${id}-product`} name="product" value={product} maxlength="255" data-contact-product /></div>
+  </div>
+  <div class="field"><label for={`${id}-message`}>{_('formMessage')}</label><textarea class="textarea" id={`${id}-message`} name="message" required maxlength="3000"></textarea></div>
+  <label class="check"><input type="checkbox" name="kvkk" required /> <span><a href={route('kvkk', lang)} target="_blank">{_('formKvkk')}</a></span></label>
+  <button class="btn btn--block" type="submit" data-label={_('formSend')} data-sending={_('formSending')} style="margin-top:1.2rem">{_('formSend')}</button>
+  <p class="status" role="status" aria-live="polite" data-ok={_('formOk')} data-err={_('formErr')}></p>
+</form>
+<style>
+  .row { display: grid; gap: 0 1rem; }
+  @media (min-width: 640px) { .row { grid-template-columns: 1fr 1fr; } }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .status { margin: 1rem 0 0; font-size: var(--fs-sm); min-height: 1.4em; }
+  .status.ok { color: var(--green); }
+  .status.err { color: var(--danger); }
+</style>

@@ -1,0 +1,306 @@
+---
+import Base from '../layouts/Base.astro';
+import ProductCard from '../components/ProductCard.astro';
+import ProductArt from '../components/ProductArt.astro';
+import Icon from '../components/Icon.astro';
+import Price from '../components/Price.astro';
+import { getProducts } from '../lib/db';
+import { route, productUrl, t, L, type Lang } from '../lib/i18n';
+import { comboArt, productArt } from '../lib/art';
+import { pName, usdOf, INSTAGRAM } from '../lib/shop';
+import { SEASONS } from '../data/catalog.mjs';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const _ = t(lang);
+
+const all = await getProducts();
+const covers = all.filter((p) => p.category === 'kilif');
+const charms = all.filter((p) => p.category === 'charm');
+const sets = all.filter((p) => p.category === 'set');
+const featuredCovers = covers.filter((p) => p.featured).slice(0, 4);
+const featuredCharms = [...charms.filter((p) => p.featured), ...charms.filter((p) => !p.featured)].slice(0, 10);
+const newArrivals = all.filter((p) => p.is_new && p.category !== 'set').slice(0, 4);
+const heroCover = covers.find((p) => p.season === 'ilkbahar' && p.size === 'A5') ?? covers[0];
+
+const heroSvg = heroCover
+  ? comboArt({ uid: 'hero', color: heroCover.colors[0]?.hex ?? '#D9B44A', size: 'A5', charms: charms.filter((c) => ['nergis-cicegi-kolye-ucu', 'irish-yesili-puskul'].includes(c.slug)), label: pName(heroCover, lang) })
+  : '';
+const buildSvg = comboArt({
+  uid: 'buildcta', color: '#1D4A37', size: 'A5', text: lang === 'tr' ? 'Defne' : 'Daphne',
+  charms: charms.filter((c) => ['hilal-ay-kolye-ucu-charm', 'yildiz-atas-charm', 'harf-charm-altin'].includes(c.slug)),
+  letters: ['A', 'A', 'D'], label: _('buildPreview'),
+});
+const ig = INSTAGRAM();
+const igTiles = [...covers.slice(0, 3), ...charms.slice(0, 3)].sort(() => 0.5 - Math.random()).slice(0, 6);
+---
+<Base lang={lang} title={lang === 'tr' ? 'Narkissos – Hakiki Deri Ajanda Kılıfları ve Charm’lar' : 'Narkissos – Genuine Leather Planner Covers & Charms'}>
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero__water" aria-hidden="true">
+      <svg viewBox="0 0 1440 120" preserveAspectRatio="none"><path d="M0 60 C 180 20, 360 100, 540 60 S 900 20, 1080 60 S 1260 100, 1440 60 L1440 120 L0 120Z" fill="currentColor"/></svg>
+      <svg viewBox="0 0 1440 120" preserveAspectRatio="none"><path d="M0 70 C 200 40, 400 100, 600 70 S 1000 40, 1200 70 S 1350 90, 1440 70 L1440 120 L0 120Z" fill="currentColor"/></svg>
+    </div>
+    <div class="container hero__grid">
+      <div class="hero__copy">
+        <span class="eyebrow rise">{_('heroEyebrow')}</span>
+        <h1 class="rise" style="--d:.08s">
+          {lang === 'tr'
+            ? <>Kendine bakmanın <span class="accent">en zarif</span> hâli.</>
+            : <>The most <span class="accent">elegant</span> way to reflect yourself.</>}
+        </h1>
+        <p class="lead rise" style="--d:.16s">{_('heroText')}</p>
+        <div class="hero__ctas reveal" style="--d:.24s">
+          <a class="btn" href={route('covers', lang)}>{_('heroCta')}<Icon name="arrow" /></a>
+          <a class="btn btn--ghost" href={route('build', lang)}>{_('heroCta2')}</a>
+        </div>
+        <ul class="hero__facts reveal" style="--d:.32s">
+          <li><Icon name="hand" size={18} />{lang === 'tr' ? 'El dikimi' : 'Hand-stitched'}</li>
+          <li><Icon name="leaf" size={18} />{lang === 'tr' ? 'Hakiki deri' : 'Genuine leather'}</li>
+          <li><Icon name="pen" size={18} />{lang === 'tr' ? 'İsim baskısı' : 'Name embossing'}</li>
+        </ul>
+      </div>
+      <div class="hero__visual" aria-hidden="true">
+        <span class="ring r1"></span><span class="ring r2"></span><span class="ring r3"></span>
+        <svg class="hero__narcissus" viewBox="0 0 120 220"><g fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round">
+          <path d="M60 220 C 58 170, 64 130, 60 80"/><path d="M60 170 C 40 150, 30 120, 34 100"/><path d="M60 150 C 80 130, 88 110, 84 96"/>
+          <g transform="translate(60 62)">{[0, 60, 120, 180, 240, 300].map((r) => <ellipse cx="0" cy="-14" rx="7" ry="13" transform={`rotate(${r})`} />)}<circle r="7"/><circle r="3.5"/></g>
+        </g></svg>
+        <div class="hero__art" set:html={heroSvg} />
+      </div>
+    </div>
+  </section>
+
+  <!-- MEVSİM KOLEKSİYONLARI -->
+  <section class="section" aria-labelledby="seasons-title">
+    <div class="container">
+      <div class="section-head reveal">
+        <div><span class="eyebrow">{lang === 'tr' ? 'Koleksiyonlar' : 'Collections'}</span><h2 id="seasons-title">{_('seasonsTitle')}</h2><p>{_('seasonsText')}</p></div>
+        <a class="link-arrow" href={route('covers', lang)}>{_('viewAll')}</a>
+      </div>
+      <div class="seasons">
+        {Object.entries(SEASONS).map(([key, s], i) => {
+          const cov = covers.find((c) => c.season === key && c.size === 'A5');
+          return (
+            <a class="season reveal" style={`--d:${i * 0.08}s; --c:${s.colors[0].hex}`} href={`${route('covers', lang)}?season=${key}`}>
+              <div class="season__art" set:html={cov ? productArt(cov, { uid: `ss-${key}`, color: s.colors[1].hex }) : ''} />
+              <div class="season__body">
+                <span class="season__name">{L(s, lang)}</span>
+                <h3>{L(s.collection, lang)}</h3>
+                <span class="season__swatches">{s.colors.map((c) => <span class="swatch" style={`background:${c.hex}`} title={L(c, lang)}></span>)}</span>
+              </div>
+            </a>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+
+  <!-- ÖNE ÇIKAN KILIFLAR -->
+  <section class="section section--tight" aria-labelledby="fc-title">
+    <div class="container">
+      <div class="section-head reveal">
+        <div><span class="eyebrow">{_('navCovers')}</span><h2 id="fc-title">{_('featuredCovers')}</h2></div>
+        <a class="link-arrow" href={route('covers', lang)}>{_('viewAll')}</a>
+      </div>
+      <div class="grid-products grid-products--4">
+        {featuredCovers.map((p, i) => <ProductCard product={p} lang={lang} index={i} />)}
+      </div>
+    </div>
+  </section>
+
+  <!-- CHARM VİTRİNİ -->
+  <section class="section charms-band" aria-labelledby="ch-title">
+    <div class="container">
+      <div class="section-head reveal">
+        <div><span class="eyebrow">{_('navCharms')}</span><h2 id="ch-title">{_('charmShowcase')}</h2><p>{_('charmShowcaseText')}</p></div>
+        <div class="rail-nav">
+          <button class="icon-btn" type="button" aria-label={lang === 'tr' ? 'Geri' : 'Previous'} data-rail-prev><Icon name="arrow-left" /></button>
+          <button class="icon-btn" type="button" aria-label={lang === 'tr' ? 'İleri' : 'Next'} data-rail-next><Icon name="arrow" /></button>
+        </div>
+      </div>
+    </div>
+    <div class="rail" data-rail tabindex="0" aria-label={_('charmShowcase')}>
+      {featuredCharms.map((c, i) => (
+        <a class="charm-tile reveal" style={`--d:${i * 0.05}s`} href={productUrl(c.slug, lang)}>
+          <div class="charm-tile__art"><ProductArt product={c} alt={pName(c, lang)} /></div>
+          <span class="charm-tile__name">{pName(c, lang)}</span>
+          <Price try={c.price_try} usd={usdOf(c)} size="sm" />
+        </a>
+      ))}
+      <a class="charm-tile charm-tile--more" href={route('charms', lang)}><span>{_('viewAll')}</span><Icon name="arrow" size={28} /></a>
+    </div>
+  </section>
+
+  <!-- KOMBİN OLUŞTUR CTA -->
+  <section class="build-cta" aria-labelledby="build-title">
+    <div class="container build-cta__grid">
+      <div class="build-cta__art" set:html={buildSvg} aria-hidden="true" />
+      <div class="build-cta__copy">
+        <span class="eyebrow">{_('navBuild')}</span>
+        <h2 id="build-title" class="reveal">{_('buildTitle')}</h2>
+        <p class="reveal" style="--d:.1s">{_('buildText')}</p>
+        <ol class="steps reveal" style="--d:.2s">
+          <li><span>01</span>{_('buildStep1')}</li><li><span>02</span>{_('buildStep2')}</li><li><span>03</span>{_('buildStep3')}</li><li><span>04</span>{_('buildStep4')}</li>
+        </ol>
+        <a class="btn btn--light reveal" style="--d:.3s" href={route('build', lang)}>{_('heroCta2')}<Icon name="arrow" /></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- YENİ GELENLER -->
+  {newArrivals.length > 0 && (
+    <section class="section" aria-labelledby="new-title">
+      <div class="container">
+        <div class="section-head reveal">
+          <div><span class="eyebrow">{_('newBadge')}</span><h2 id="new-title">{_('newArrivals')}</h2></div>
+        </div>
+        <div class="grid-products grid-products--4">
+          {newArrivals.map((p, i) => <ProductCard product={p} lang={lang} index={i} />)}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <!-- SETLER (ikincil) -->
+  <section class="container sets-band reveal" aria-labelledby="sets-title">
+    <div class="sets-band__art">
+      {sets.slice(0, 2).map((s) => <div><ProductArt product={s} charms={charms} alt={pName(s, lang)} /></div>)}
+    </div>
+    <div>
+      <h2 id="sets-title">{_('setsBand')}</h2>
+      <p>{_('setsBandText')}</p>
+      <a class="link-arrow" href={route('sets', lang)}>{_('navSets')}</a>
+    </div>
+  </section>
+
+  <!-- MİT / HAKKIMIZDA -->
+  <section class="section myth" aria-labelledby="myth-title">
+    <div class="container myth__inner">
+      <span class="eyebrow reveal">{lang === 'tr' ? 'Hikâyemiz' : 'Our story'}</span>
+      <h2 id="myth-title" class="reveal" style="--d:.08s">{_('aboutTeaserTitle')}</h2>
+      <blockquote class="reveal" style="--d:.16s">
+        {lang === 'tr'
+          ? 'Efsaneye göre Narkissos, durgun bir suda kendi yansımasını gördü ve gözlerini ondan alamadı. Bizce kendine bakmak bir kusur değil; bir özen biçimi. Her gün açtığınız ajanda, o yansımanın en sade hâli.'
+          : 'Legend has it that Narcissus saw his reflection in still water and could not look away. We believe looking at yourself is not a flaw but a form of care. The planner you open every day is the simplest form of that reflection.'}
+      </blockquote>
+      <a class="link-arrow reveal" style="--d:.24s" href={route('about', lang)}>{_('navAbout')}</a>
+    </div>
+  </section>
+
+  <!-- INSTAGRAM -->
+  <section class="container insta" aria-labelledby="ig-title">
+    <div class="section-head reveal">
+      <div><span class="eyebrow">@narkissos</span><h2 id="ig-title">{_('instagram')}</h2>{!ig && <p>{_('instagramSoon')}</p>}</div>
+      {ig && <a class="link-arrow" href={ig} target="_blank" rel="noopener">Instagram</a>}
+    </div>
+    <div class="insta__grid">
+      {igTiles.map((p, i) => (
+        <a class="insta__tile reveal" style={`--d:${i * 0.06}s`} href={ig || productUrl(p.slug, lang)} target={ig ? '_blank' : undefined} rel={ig ? 'noopener' : undefined} aria-label={pName(p, lang)}>
+          <ProductArt product={p} alt="" colorIndex={i % 4} />
+          <span class="insta__icon"><Icon name="instagram" size={22} /></span>
+        </a>
+      ))}
+    </div>
+  </section>
+</Base>
+
+<style>
+  /* HERO */
+  .hero { position: relative; overflow: hidden; background: linear-gradient(180deg, #fff 0%, #fff 55%, var(--mist) 100%); }
+  .hero__grid { display: grid; gap: 1rem; align-items: center; min-height: min(86vh, 860px); padding-block: 2.5rem 6rem; }
+  .hero__copy { position: relative; z-index: 2; max-width: 36rem; }
+  .hero h1 { font-size: var(--fs-hero); font-weight: 200; letter-spacing: -.02em; margin-bottom: 1.2rem; }
+  .hero h1 .accent { color: var(--green); }
+  .hero__ctas { display: flex; flex-wrap: wrap; gap: .8rem; margin: 2rem 0 2.2rem; }
+  .hero__facts { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; list-style: none; padding: 0; margin: 0; font-size: var(--fs-xs); letter-spacing: .14em; text-transform: uppercase; color: var(--fume-500); }
+  .hero__facts li { display: inline-flex; align-items: center; gap: .5rem; }
+  .hero__facts :global(svg) { color: var(--green); }
+  .hero__visual { position: relative; display: grid; place-items: center; min-height: 380px; order: -1; }
+  .hero__art { position: relative; z-index: 1; width: min(92%, 520px); animation: float 7s ease-in-out infinite; }
+  .hero__art :global(svg) { width: 100%; height: auto; overflow: visible; }
+  .ring { position: absolute; left: 50%; top: 78%; width: 520px; height: 120px; border: 1px solid var(--green); border-radius: 50%; animation: ripple 6s var(--ease) infinite; pointer-events: none; }
+  .r2 { animation-delay: 2s; } .r3 { animation-delay: 4s; }
+  .hero__narcissus { position: absolute; left: 4%; bottom: 6%; width: 90px; color: var(--green); opacity: .35; animation: sway 8s ease-in-out infinite; transform-origin: bottom center; }
+  .hero__water { position: absolute; left: 0; right: 0; bottom: 0; height: 90px; color: var(--mist); pointer-events: none; }
+  .hero__water svg { position: absolute; bottom: 0; width: 200%; height: 100%; animation: wave-move 18s linear infinite; }
+  .hero__water svg:last-child { color: #e3e9e4; opacity: .7; animation-duration: 26s; animation-direction: reverse; }
+  @media (min-width: 900px) {
+    .hero__grid { grid-template-columns: 1.05fr 1fr; padding-block: 3rem 7rem; }
+    .hero__visual { order: 0; min-height: 600px; }
+    .hero__narcissus { width: 120px; }
+  }
+
+  /* MEVSİMLER */
+  .seasons { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (min-width: 1000px) { .seasons { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.5rem; } }
+  .season { position: relative; display: flex; flex-direction: column; background: var(--paper); overflow: hidden; isolation: isolate; }
+  .season::before { content: ''; position: absolute; inset: auto 0 0 0; height: 0; background: var(--c); opacity: .14; transition: height .8s var(--ease-out); z-index: -1; }
+  .season:hover::before { height: 100%; }
+  .season__art { aspect-ratio: 1 / 1.05; padding: 1rem 1rem 0; }
+  .season__art :global(svg) { width: 100%; height: 100%; transition: transform 1s var(--ease-out); }
+  .season:hover .season__art :global(svg) { transform: translateY(-8px) rotate(-1.5deg); }
+  .season__body { padding: 0 1.1rem 1.3rem; }
+  .season__name { font-size: var(--fs-xs); letter-spacing: .24em; text-transform: uppercase; color: var(--fume-500); }
+  .season h3 { font-family: var(--font-accent); font-style: italic; font-weight: 400; font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem); color: var(--green); margin: .1rem 0 .7rem; }
+  .season__swatches { display: flex; gap: 6px; }
+  .season__swatches .swatch { width: 20px; height: 20px; }
+
+  /* CHARM RAYI */
+  .charms-band { background: var(--paper); margin-top: var(--space-section); }
+  .rail-nav { display: none; gap: .3rem; }
+  @media (min-width: 900px) { .rail-nav { display: flex; } }
+  .rail { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(200px, 62vw); gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; padding: .5rem max(var(--gutter), calc((100vw - var(--maxw)) / 2 + var(--gutter))) 1.5rem; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .rail::-webkit-scrollbar { display: none; }
+  @media (min-width: 640px) { .rail { grid-auto-columns: 260px; gap: 1.4rem; } }
+  .charm-tile { scroll-snap-align: start; display: grid; gap: .3rem; }
+  .charm-tile__art { position: relative; aspect-ratio: 5 / 6; background: #fff; overflow: hidden; }
+  .charm-tile__art :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transform-origin: 50% 12%; transition: transform .9s var(--ease-out); }
+  .charm-tile:hover .charm-tile__art :global(img) { animation: sway 2.4s ease-in-out infinite; }
+  .charm-tile__name { font-size: var(--fs-sm); margin-top: .6rem; color: var(--fume-700); }
+  .charm-tile--more { place-content: center; justify-items: center; background: var(--green); color: #fff; aspect-ratio: 5 / 6; font-size: var(--fs-sm); letter-spacing: .18em; text-transform: uppercase; gap: 1rem; }
+
+  /* KOMBİN CTA */
+  .build-cta { background: var(--green); color: rgba(255,255,255,.82); margin-top: var(--space-section); overflow: hidden; position: relative; }
+  .build-cta::after { content: ''; position: absolute; width: 900px; height: 900px; right: -300px; top: -300px; border-radius: 50%; border: 1px solid rgba(255,255,255,.08); box-shadow: 0 0 0 80px rgba(255,255,255,.02), 0 0 0 160px rgba(255,255,255,.015); pointer-events: none; }
+  .build-cta__grid { display: grid; gap: 2rem; align-items: center; padding-block: 4rem; }
+  .build-cta h2 { color: #fff; font-size: var(--fs-2xl); font-weight: 200; }
+  .build-cta .eyebrow { color: #cfe3d7; }
+  .build-cta__art { max-width: 460px; margin: 0 auto; width: 100%; }
+  .build-cta__art :global(svg) { width: 100%; overflow: visible; filter: drop-shadow(0 30px 40px rgba(0,0,0,.25)); }
+  .steps { list-style: none; padding: 0; margin: 1.8rem 0 2.2rem; display: grid; grid-template-columns: 1fr 1fr; gap: .8rem 1.5rem; font-size: var(--fs-sm); letter-spacing: .08em; }
+  .steps li { display: flex; gap: .7rem; align-items: baseline; border-top: 1px solid rgba(255,255,255,.18); padding-top: .7rem; }
+  .steps span { font-family: var(--font-accent); font-style: italic; color: #cfe3d7; font-size: 1.1rem; }
+  @media (min-width: 900px) { .build-cta__grid { grid-template-columns: 1fr 1fr; padding-block: 6rem; } }
+
+  /* SETLER */
+  .sets-band { display: grid; gap: 1.5rem; align-items: center; border: 1px solid var(--line); padding: 1.5rem; margin-top: var(--space-section); }
+  .sets-band h2 { font-size: var(--fs-lg); }
+  .sets-band p { color: var(--fume-500); font-size: var(--fs-sm); max-width: 32rem; }
+  .sets-band__art { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+  .sets-band__art > div { background: var(--paper); aspect-ratio: 5 / 4; }
+  .sets-band__art :global(img) { width: 100%; height: 100%; object-fit: contain; }
+  @media (min-width: 800px) { .sets-band { grid-template-columns: 360px 1fr; padding: 2rem; gap: 3rem; } }
+
+  /* MİT */
+  .myth { text-align: center; position: relative; }
+  .myth__inner { max-width: 50rem; }
+  .myth h2 { font-size: var(--fs-2xl); }
+  .myth blockquote { margin: 1.5rem auto 2rem; font-family: var(--font-accent); font-style: italic; font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem); line-height: 1.5; color: var(--fume-700); }
+
+  /* INSTAGRAM */
+  .insta__grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; }
+  @media (min-width: 900px) { .insta__grid { grid-template-columns: repeat(6, 1fr); gap: .8rem; } }
+  .insta__tile { position: relative; aspect-ratio: 1; background: var(--paper); overflow: hidden; }
+  .insta__tile :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transition: transform .8s var(--ease-out); }
+  .insta__icon { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; background: rgba(15, 74, 47, .55); opacity: 0; transition: opacity .35s; }
+  .insta__tile:hover .insta__icon { opacity: 1; }
+  .insta__tile:hover :global(img) { transform: scale(1.06); }
+</style>
+
+<script>
+  const rail = document.querySelector<HTMLElement>('[data-rail]');
+  const step = () => (rail?.clientWidth ?? 600) * 0.8;
+  document.querySelector('[data-rail-prev]')?.addEventListener('click', () => rail?.scrollBy({ left: -step(), behavior: 'smooth' }));
+  document.querySelector('[data-rail-next]')?.addEventListener('click', () => rail?.scrollBy({ left: step(), behavior: 'smooth' }));
+</script>

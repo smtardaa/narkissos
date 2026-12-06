@@ -1,0 +1,82 @@
+---
+import Base from '../layouts/Base.astro';
+import Logo from '../components/Logo.astro';
+import Icon from '../components/Icon.astro';
+import { route, t, type Lang } from '../lib/i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const _ = t(lang);
+const tr = lang === 'tr';
+const values = tr
+  ? [
+      { icon: 'hand', t: 'El emeği', d: 'Her kılıf, deri kesiminden son dikişine kadar elde hazırlanır. Acele etmeyiz; çünkü yıllarca sizinle kalacak bir şey yapıyoruz.' },
+      { icon: 'leaf', t: 'Yalnızca hakiki deri', d: 'Zamanla yumuşayan, kullandıkça size özgü bir doku kazanan hakiki deri kullanırız. İzleri, hikâyenizin parçası olur.' },
+      { icon: 'sparkle', t: 'Size ait detaylar', d: 'İsim baskısı ve halkayla takılan charm’larla, kılıfınızı kendi yansımanıza dönüştürmeniz için alan bırakırız.' },
+    ]
+  : [
+      { icon: 'hand', t: 'Handmade', d: 'Every cover is made by hand, from cutting the leather to the final stitch. We don’t rush, because we are making something that stays with you for years.' },
+      { icon: 'leaf', t: 'Genuine leather only', d: 'We use genuine leather that softens over time and develops a texture unique to you. Its marks become part of your story.' },
+      { icon: 'sparkle', t: 'Details that are yours', d: 'With name embossing and ring-attached charms, we leave room for you to turn your cover into your own reflection.' },
+    ];
+---
+<Base lang={lang} title={_('navAbout')} description={tr ? 'Narkissos’un hikâyesi: mitten ilham alan, elde dikilen hakiki deri ajanda kılıfları.' : 'The story of Narkissos: hand-stitched genuine leather planner covers inspired by myth.'}>
+  <section class="about-hero">
+    <div class="container">
+      <span class="eyebrow reveal">{_('navAbout')}</span>
+      <div class="reveal" style="--d:.1s"><Logo reflect size="xl" /></div>
+      <p class="lead reveal" style="--d:.2s">{tr ? 'Bir yansımadan doğan, kendine ayırdığın zamana eşlik eden bir marka.' : 'A brand born from a reflection, accompanying the time you devote to yourself.'}</p>
+    </div>
+  </section>
+
+  <article class="container prose story">
+    {tr ? (
+      <>
+        <p class="drop">Antik bir efsaneye göre genç Narkissos, bir gün durgun bir suyun kenarında eğildi ve ilk kez kendi yansımasını gördü. Gözlerini ondan alamadı. Onun durduğu yerde, su kenarında bir çiçek açtı: nergis.</p>
+        <p>Biz bu hikâyeyi bir uyarı olarak değil, bir davet olarak okuyoruz. Kendine bakmak; ne istediğini, nereye gittiğini, gününü neyle doldurduğunu görmek bir kusur değil, bir özen biçimi. Ajandanız da tam olarak budur: her sabah açtığınız, kendinize ayırdığınız o küçük ayna.</p>
+        <h2>Neden Narkissos?</h2>
+        <p>Narkissos, ajandasını bir alışkanlıktan fazlası olarak görenler için kuruldu. Yaşı, mesleği ya da planlama tarzı ne olursa olsun; sayfalarına düzen, düşüncelerine bir ev arayan herkes için. Kılıflarımızı hakiki deriden, elde dikiyor; ince bir deri iple sarılarak kapanan sade formlar tasarlıyoruz. Gösterişten uzak ama kendine has.</p>
+        <h2>Mevsimlerle değişen renkler</h2>
+        <p>Her mevsim, mitten adını alan bir koleksiyonla gelir: ilkbaharda <em>Nergis</em>, yazın <em>Yansıma</em>, sonbaharda <em>Eko</em> ve kışın <em>Durgun Su</em>. Her koleksiyon, o mevsimin ışığından seçilmiş dört renkten oluşur. Charm’larımız ise gök cisimlerinden burçlara kadar, kılıfınıza küçük bir hikâye eklemeniz için var.</p>
+        <p class="note">Bu metin bir taslaktır; marka hikâyenizi kendi sesinizle güncelleyebilirsiniz (<code>src/views/About.astro</code>).</p>
+      </>
+    ) : (
+      <>
+        <p class="drop">According to an ancient legend, young Narcissus once leaned over a still pool and saw his own reflection for the first time. He could not look away. Where he had stood, a flower bloomed by the water: the narcissus.</p>
+        <p>We read this story not as a warning but as an invitation. Looking at yourself — seeing what you want, where you’re going, what fills your days — is not a flaw but a form of care. That is exactly what a planner is: the small mirror you open every morning, the time you set aside for yourself.</p>
+        <h2>Why Narkissos?</h2>
+        <p>Narkissos was founded for those who see their planner as more than a habit — whatever their age, profession or planning style; for anyone seeking order for their pages and a home for their thoughts. We hand-stitch our covers from genuine leather and design simple forms that close with a slim leather cord. Understated, yet distinctly their own.</p>
+        <h2>Colours that change with the seasons</h2>
+        <p>Each season brings a collection named after the myth: <em>Narcissus</em> in spring, <em>Reflection</em> in summer, <em>Echo</em> in autumn and <em>Still Water</em> in winter. Every collection consists of four colours chosen from that season’s light. And our charms — from celestial bodies to zodiac signs — are there to add a little story to your cover.</p>
+      </>
+    )}
+  </article>
+
+  <section class="container section values">
+    {values.map((v, i) => (
+      <div class="value reveal" style={`--d:${i * 0.1}s`}>
+        <Icon name={v.icon} size={28} />
+        <h3>{v.t}</h3>
+        <p>{v.d}</p>
+      </div>
+    ))}
+  </section>
+
+  <section class="container cta-row">
+    <a class="btn" href={route('covers', lang)}>{_('heroCta')}<Icon name="arrow" /></a>
+    <a class="btn btn--ghost" href={route('contact', lang)}>{_('navContact')}</a>
+  </section>
+</Base>
+<style>
+  .about-hero { text-align: center; padding: clamp(3rem, 2rem + 4vw, 6rem) 0 2rem; background: linear-gradient(#fff, var(--mist)); overflow: hidden; }
+  .about-hero .lead { margin: 1rem auto 0; font-family: var(--font-accent); font-style: italic; font-size: clamp(1.2rem, 1rem + 1vw, 1.6rem); color: var(--fume-700); }
+  .story { padding-top: var(--space-section); }
+  .drop::first-letter { float: left; font-family: var(--font-accent); font-size: 4.2rem; line-height: .8; padding: .3rem .6rem 0 0; color: var(--green); }
+  .story em { font-family: var(--font-accent); font-size: 1.1em; color: var(--green); }
+  .values { display: grid; gap: 2rem; }
+  @media (min-width: 800px) { .values { grid-template-columns: repeat(3, 1fr); gap: 3rem; } }
+  .value { border-top: 1px solid var(--green); padding-top: 1.5rem; }
+  .value :global(svg) { color: var(--green); margin-bottom: 1rem; }
+  .value h3 { font-size: var(--fs-lg); }
+  .value p { color: var(--fume-500); font-size: var(--fs-sm); }
+  .cta-row { display: flex; gap: .8rem; justify-content: center; flex-wrap: wrap; }
+</style>

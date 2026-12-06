@@ -1,0 +1,143 @@
+---
+import Logo from './Logo.astro';
+import Icon from './Icon.astro';
+import { route, alternatePath, t, type Lang } from '../lib/i18n';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const _ = t(lang);
+const path = Astro.url.pathname;
+const nav = [
+  { href: route('covers', lang), label: _('navCovers') },
+  { href: route('charms', lang), label: _('navCharms') },
+  { href: route('build', lang), label: _('navBuild') },
+  { href: route('sets', lang), label: _('navSets') },
+];
+const navSecondary = [
+  { href: route('about', lang), label: _('navAbout') },
+  { href: route('faq', lang), label: _('navFaq') },
+  { href: route('contact', lang), label: _('navContact') },
+];
+const isActive = (href: string) => path === href || path.startsWith(href + '/');
+---
+<header class="site-header" data-header>
+  <div class="bar">
+    <span>{lang === 'tr' ? 'El yapımı hakiki deri' : 'Handmade genuine leather'}</span><span class="bar__more"> · {lang === 'tr' ? 'İsim baskısı ile kişiselleştirme' : 'Personalised with your name'}</span>
+  </div>
+  <div class="container head">
+    <div class="head__left">
+      <button class="icon-btn menu-btn" type="button" aria-label={_('menu')} aria-controls="mobile-nav" aria-expanded="false" data-menu-open>
+        <Icon name="menu" />
+      </button>
+      <nav class="nav" aria-label={lang === 'tr' ? 'Ana menü' : 'Main menu'}>
+        {nav.map((n) => <a href={n.href} class:list={{ active: isActive(n.href) }} aria-current={isActive(n.href) ? 'page' : undefined}>{n.label}</a>)}
+      </nav>
+    </div>
+
+    <a href={route('home', lang)} class="head__logo" aria-label="Narkissos – ana sayfa"><Logo /></a>
+
+    <div class="head__right">
+      <div class="toggles">
+        <div class="seg" role="group" aria-label={_('currency')}>
+          <button type="button" data-currency-set="TRY">TL</button>
+          <button type="button" data-currency-set="USD">USD</button>
+        </div>
+        <div class="seg" role="group" aria-label={_('language')}>
+          <a href={alternatePath(path, 'tr')} hreflang="tr" lang="tr" aria-current={lang === 'tr' ? 'true' : undefined}>TR</a>
+          <a href={alternatePath(path, 'en')} hreflang="en" lang="en" aria-current={lang === 'en' ? 'true' : undefined}>EN</a>
+        </div>
+      </div>
+      <button class="icon-btn" type="button" aria-label={_('search')} aria-controls="search-panel" aria-expanded="false" data-search-open>
+        <Icon name="search" />
+      </button>
+      <a class="icon-btn" href={route('favorites', lang)} aria-label={_('favorites')}>
+        <Icon name="heart" />
+        <span class="badge-count" data-fav-count></span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Arama paneli -->
+  <div class="search-panel" id="search-panel" hidden data-search-panel>
+    <form class="container search-form" action={route('search', lang)} method="get" role="search">
+      <label for="q-global" class="sr-only">{_('search')}</label>
+      <Icon name="search" size={22} />
+      <input id="q-global" name="q" type="search" placeholder={_('searchPlaceholder')} autocomplete="off" />
+      <button type="button" class="icon-btn" aria-label={_('close')} data-search-close><Icon name="close" /></button>
+    </form>
+  </div>
+</header>
+
+<!-- Mobil menü -->
+<dialog class="drawer" id="mobile-nav" data-menu aria-label={_('menu')}>
+  <div class="drawer__inner">
+    <div class="drawer__top">
+      <Logo size="sm" />
+      <button class="icon-btn" type="button" aria-label={_('close')} data-menu-close><Icon name="close" /></button>
+    </div>
+    <nav class="drawer__nav">
+      {nav.map((n, i) => <a href={n.href} style={`--i:${i}`}>{n.label}<Icon name="chevron" size={16} /></a>)}
+    </nav>
+    <nav class="drawer__sub">
+      {navSecondary.map((n) => <a href={n.href}>{n.label}</a>)}
+      <a href={route('favorites', lang)}>{_('favorites')}</a>
+    </nav>
+    <div class="drawer__toggles">
+      <div class="seg" role="group" aria-label={_('currency')}>
+        <button type="button" data-currency-set="TRY">TL</button>
+        <button type="button" data-currency-set="USD">USD</button>
+      </div>
+      <div class="seg" role="group" aria-label={_('language')}>
+        <a href={alternatePath(path, 'tr')} aria-current={lang === 'tr' ? 'true' : undefined}>Türkçe</a>
+        <a href={alternatePath(path, 'en')} aria-current={lang === 'en' ? 'true' : undefined}>English</a>
+      </div>
+    </div>
+    <svg class="drawer__ripple" viewBox="0 0 400 60" aria-hidden="true"><path d="M0 30 Q25 10 50 30 T100 30 T150 30 T200 30 T250 30 T300 30 T350 30 T400 30" fill="none" stroke="currentColor" stroke-width="1"/></svg>
+  </div>
+</dialog>
+
+<style>
+  .site-header { position: sticky; top: 0; z-index: 50; background: rgba(255, 255, 255, .92); backdrop-filter: saturate(1.4) blur(12px); -webkit-backdrop-filter: saturate(1.4) blur(12px); border-bottom: 1px solid transparent; transition: border-color .3s, transform .45s var(--ease); }
+  .site-header.is-scrolled { border-bottom-color: var(--line); }
+  .site-header.is-hidden { transform: translateY(-100%); }
+  .bar { background: var(--green); color: #fff; text-align: center; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; padding: .55rem 1rem; }
+  .bar__more { display: none; }
+  @media (min-width: 640px) { .bar__more { display: inline; } }
+  .head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: var(--header-h); }
+  .head__left, .head__right { display: flex; align-items: center; gap: .25rem; }
+  .head__right { justify-content: flex-end; }
+  .head__logo { justify-self: center; padding: .5rem; }
+  .nav { display: none; gap: 1.8rem; font-size: var(--fs-sm); letter-spacing: .12em; text-transform: uppercase; }
+  .nav a { position: relative; padding: .4rem 0; color: var(--fume-700); }
+  .nav a::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--green); transform: scaleX(0); transform-origin: right; transition: transform .45s var(--ease-out); }
+  .nav a:hover::after, .nav a.active::after { transform: scaleX(1); transform-origin: left; }
+  .nav a.active { color: var(--green); }
+  .toggles { display: none; gap: .6rem; margin-right: .5rem; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; font-size: 11px; letter-spacing: .1em; }
+  .seg > * { padding: .3rem .65rem; border-radius: 999px; color: var(--fume-500); transition: background .25s, color .25s; min-height: 28px; display: inline-flex; align-items: center; }
+  .seg > *[aria-current='true'], .seg > *[aria-pressed='true'] { background: var(--green); color: #fff; }
+  @media (min-width: 1080px) {
+    .menu-btn { display: none; }
+    .nav, .toggles { display: flex; }
+  }
+
+  .search-panel { border-top: 1px solid var(--line); background: #fff; animation: drop .35s var(--ease-out); }
+  .search-form { display: flex; align-items: center; gap: .8rem; height: 76px; color: var(--fume-500); }
+  .search-form input { flex: 1; border: 0; outline: none; font-size: var(--fs-lg); font-weight: 300; background: transparent; color: var(--fume-700); min-width: 0; }
+  @keyframes drop { from { opacity: 0; transform: translateY(-8px); } }
+
+  .drawer { margin: 0; padding: 0; border: 0; width: min(88vw, 420px); max-width: none; height: 100dvh; max-height: none; background: #fff; color: var(--fume); }
+  .drawer::backdrop { background: rgba(20, 30, 25, .35); backdrop-filter: blur(2px); }
+  .drawer[open] { animation: slide-in .45s var(--ease-out); }
+  @keyframes slide-in { from { transform: translateX(-100%); } }
+  .drawer__inner { display: flex; flex-direction: column; height: 100%; padding: 1rem 1.4rem 2rem; position: relative; overflow: hidden; }
+  .drawer__top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+  .drawer__nav { display: grid; }
+  .drawer__nav a { display: flex; justify-content: space-between; align-items: center; font-size: 1.6rem; font-weight: 300; color: var(--fume-700); padding: .85rem 0; border-bottom: 1px solid var(--line); opacity: 0; transform: translateX(-12px); animation: item-in .5s var(--ease-out) forwards; animation-delay: calc(.08s * var(--i) + .12s); }
+  @keyframes item-in { to { opacity: 1; transform: none; } }
+  .drawer__sub { display: grid; gap: .3rem; margin-top: 1.5rem; font-size: var(--fs-sm); letter-spacing: .1em; text-transform: uppercase; color: var(--fume-500); }
+  .drawer__sub a { padding: .45rem 0; }
+  .drawer__toggles { display: flex; gap: .6rem; margin-top: auto; flex-wrap: wrap; }
+  .drawer__toggles .seg { font-size: 12px; }
+  .drawer__ripple { position: absolute; left: 0; bottom: 5.5rem; width: 200%; color: var(--green); opacity: .25; animation: wave-move 9s linear infinite; }
+</style>

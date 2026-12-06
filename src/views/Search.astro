@@ -1,0 +1,58 @@
+---
+import Base from '../layouts/Base.astro';
+import ProductCard from '../components/ProductCard.astro';
+import Icon from '../components/Icon.astro';
+import { getProducts } from '../lib/db';
+import { route, t, type Lang } from '../lib/i18n';
+import { collectionLabel, seasonLabel, themeLabel, typeLabel, bookletLabel, materialLabel } from '../lib/shop';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const _ = t(lang);
+const raw = (Astro.url.searchParams.get('q') || '').trim().slice(0, 80);
+
+const norm = (s: string) => s.toLocaleLowerCase('tr').replace(/[çğıöşü]/g, (c) => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' })[c]!).normalize('NFKD').replace(/[̀-ͯ]/g, '');
+const all = await getProducts();
+const charms = all.filter((p) => p.category === 'charm');
+const terms = norm(raw).split(/\s+/).filter(Boolean);
+const results = terms.length
+  ? all
+      .map((p) => {
+        const hay = norm([
+          p.name_tr, p.name_en, p.description_tr, p.description_en, p.size ?? '', p.category,
+          ...p.colors.flatMap((c) => [c.tr, c.en]),
+          ...(['tr', 'en'] as const).flatMap((l) => [collectionLabel(p.season, l), seasonLabel(p.season, l), themeLabel(p.theme, l), typeLabel(p.charm_type, l), bookletLabel(p.booklet, l), materialLabel(p.material, l)]),
+          p.category === 'kilif' ? 'kilif kılıf ajanda cover planner' : p.category === 'charm' ? 'charm aksesuar accessory' : 'set kitapcik booklet',
+        ].join(' '));
+        const name = norm(p.name_tr + ' ' + p.name_en);
+        const ok = terms.every((t) => hay.includes(t));
+        const score = terms.reduce((n, t) => n + (name.includes(t) ? 3 : 0) + (hay.includes(t) ? 1 : 0), 0);
+        return { p, ok, score };
+      })
+      .filter((r) => r.ok)
+      .sort((a, b) => b.score - a.score)
+      .map((r) => r.p)
+  : [];
+---
+<Base lang={lang} title={raw ? `${_('searchTitle')}: ${raw}` : _('searchTitle')} noindex>
+  <header class="page-hero container">
+    <h1>{_('searchTitle')}</h1>
+    <form class="sform" action={route('search', lang)} method="get" role="search">
+      <label for="q" class="sr-only">{_('search')}</label>
+      <input class="input" id="q" name="q" type="search" value={raw} placeholder={_('searchPlaceholder')} />
+      <button class="btn" type="submit" aria-label={_('search')}><Icon name="search" /></button>
+    </form>
+    {raw && <p><strong>{results.length}</strong> {_('results')} · “{raw}” {_('searchResultsFor')}</p>}
+  </header>
+  <div class="container">
+    {raw && results.length === 0 && <p class="empty">{_('searchEmpty')}</p>}
+    <div class="grid-products grid-products--4">
+      {results.map((p, i) => <ProductCard product={p} lang={lang} charms={charms} index={i} />)}
+    </div>
+  </div>
+</Base>
+<style>
+  .sform { display: flex; gap: .5rem; max-width: 560px; margin: 1.2rem auto 1rem; }
+  .sform .btn { padding-inline: 1.2rem; }
+  .empty { text-align: center; color: var(--fume-500); padding: 2rem 0; }
+</style>

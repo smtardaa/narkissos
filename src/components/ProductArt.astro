@@ -1,0 +1,32 @@
+---
+/**
+ * Ürün görseli: yüklenmiş fotoğraf varsa onu, yoksa ürün çizimini gösterir.
+ * Çizim varsayılan olarak /art/{slug}-{renk}.svg dosyasından <img> ile yüklenir (hafif HTML + lazy-load).
+ * inline=true → SVG doğrudan HTML'e gömülür (ör. kaydedilmemiş önizlemeler).
+ */
+import type { Product } from '../lib/db';
+import { productArt } from '../lib/art';
+
+interface Props {
+  product: Product;
+  colorIndex?: number;
+  imageIndex?: number;
+  charms?: Product[];      // set çizimi için charm sözlüğü (yalnızca inline)
+  alt: string;
+  eager?: boolean;
+  forceArt?: boolean;
+  inline?: boolean;
+}
+const { product: p, colorIndex = 0, imageIndex = 0, charms = [], alt, eager = false, forceArt = false, inline = false } = Astro.props;
+const photo = !forceArt ? p.images?.[imageIndex] : undefined;
+const version = p.updated_at ? new Date(p.updated_at).getTime().toString(36) : '1';
+const artSrc = `/art/${p.slug}-${colorIndex}.svg?v=${version}`;
+const svg = !photo && inline
+  ? productArt(p, { uid: `a${p.id}-${colorIndex}-${Math.random().toString(36).slice(2, 6)}`, color: p.colors?.[colorIndex]?.hex, charmLookup: (s) => charms.find((c) => c.slug === s), label: alt })
+  : '';
+---
+{photo
+  ? <img src={photo} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" fetchpriority={eager ? 'high' : undefined} width="1000" height="1200" />
+  : inline
+    ? <Fragment set:html={svg} />
+    : <img src={artSrc} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" fetchpriority={eager ? 'high' : undefined} width="400" height="480" class="art-img" />}

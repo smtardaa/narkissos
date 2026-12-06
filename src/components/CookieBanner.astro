@@ -1,0 +1,22 @@
+---
+import { route, t, type Lang } from '../lib/i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const _ = t(lang);
+---
+<div class="cookie" role="region" aria-label={lang === 'tr' ? 'Çerez bildirimi' : 'Cookie notice'} hidden data-cookie>
+  <p>{_('cookieText')} <a href={route('cookies', lang)}>{_('cookieMore')}</a></p>
+  <div class="cookie__actions">
+    <button class="btn btn--ghost" type="button" data-cookie-choice="necessary">{_('cookieReject')}</button>
+    <button class="btn" type="button" data-cookie-choice="all">{_('cookieAccept')}</button>
+  </div>
+</div>
+<style>
+  .cookie { position: fixed; z-index: 80; left: 1rem; right: 1rem; bottom: 1rem; max-width: 560px; margin-inline: auto; background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow); padding: 1.25rem 1.4rem; font-size: var(--fs-sm); animation: up .6s var(--ease-out); }
+  .cookie p { margin-bottom: 1rem; color: var(--fume-500); }
+  .cookie a { color: var(--green); text-decoration: underline; text-underline-offset: 3px; }
+  .cookie__actions { display: flex; gap: .6rem; flex-wrap: wrap; }
+  .cookie__actions .btn { flex: 1; min-height: 44px; padding-inline: 1rem; }
+  @media (min-width: 720px) { .cookie { left: auto; right: 1.5rem; bottom: 1.5rem; margin: 0; } }
+  @keyframes up { from { transform: translateY(20px); opacity: 0; } }
+</style>

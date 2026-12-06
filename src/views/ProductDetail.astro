@@ -1,0 +1,383 @@
+---
+import Base from '../layouts/Base.astro';
+import ProductCard from '../components/ProductCard.astro';
+import ProductArt from '../components/ProductArt.astro';
+import Price from '../components/Price.astro';
+import FavButton from '../components/FavButton.astro';
+import Icon from '../components/Icon.astro';
+import { getProducts, type Product } from '../lib/db';
+import { route, productUrl, t, type Lang } from '../lib/i18n';
+import {
+  pName, pDesc, usdOf, fmtTRY, fmtUSD, collectionLabel, seasonLabel, materialLabel, typeLabel, themeLabel,
+  bookletLabel, stockLabel, sizeCm, categoryLabel, matchingCharms, matchingCovers, waLink,
+} from '../lib/shop';
+
+interface Props { lang: Lang; product: Product }
+const { lang, product: p } = Astro.props;
+const _ = t(lang);
+
+const all = await getProducts();
+const covers = all.filter((x) => x.category === 'kilif');
+const charms = all.filter((x) => x.category === 'charm');
+const name = pName(p, lang);
+const desc = pDesc(p, lang);
+const usd = usdOf(p);
+const url = new URL(productUrl(p.slug, lang), Astro.site).href;
+const catRoute = p.category === 'kilif' ? 'covers' : p.category === 'charm' ? 'charms' : 'sets';
+
+// Galeri: yüklenen fotoğraflar + (fotoğraf yoksa) her renk için çizim
+const photos = p.images;
+// Kılıf/sette fotoğraf sayısı renk sayısına eşit veya fazlaysa, ilk fotoğraflar renk sırasıyla eşleşir
+const photoColorMatch = p.category !== 'charm' && p.colors.length > 1 && photos.length >= p.colors.length;
+const artColors = photos.length ? [] : (p.category === 'charm' ? [0] : p.colors.map((_, i) => i));
+const slides = [
+  ...photos.map((_, i) => ({ kind: 'photo' as const, i })),
+  ...artColors.map((i) => ({ kind: 'art' as const, i })),
+];
+
+// Aynı koleksiyonun diğer boyutları
+const siblings = p.category === 'kilif'
+  ? covers.filter((c) => c.season === p.season).sort((a, b) => ['A5', 'A6', 'Pocket'].indexOf(a.size!) - ['A5', 'A6', 'Pocket'].indexOf(b.size!))
+  : [];
+
+const related =
+  p.category === 'kilif' ? matchingCharms(p, charms, 8) :
+  p.category === 'charm' ? matchingCovers(p, covers, 4) :
+  all.filter((x) => x.category === 'set' && x.id !== p.id);
+const relatedTitle = p.category === 'kilif' ? _('matchingCharms') : p.category === 'charm' ? _('matchingCovers') : _('youMayLike');
+
+const setCover = p.category === 'set' ? covers.find((c) => c.season === p.season && c.size === 'A5') : undefined;
+const setCharm = p.category === 'set' && p.icon ? charms.find((c) => c.slug === p.icon) : undefined;
+
+const isLetter = p.charm_type === 'harf';
+const canPersonalize = p.category !== 'charm' || isLetter;
+
+const meta =
+  p.category === 'kilif' ? `${collectionLabel(p.season, lang)} · ${seasonLabel(p.season, lang)}` :
+  p.category === 'charm' ? `${typeLabel(p.charm_type, lang)} · ${themeLabel(p.theme, lang)}` :
+  `${collectionLabel(p.season, lang)} · ${bookletLabel(p.booklet, lang)}`;
+
+const waBase = `${_('waGreeting')}\n• ${name}${p.size ? ` (${p.size})` : ''}\n• ${fmtTRY(p.price_try)} / ${fmtUSD(usd)}\n${url}`;
+
+const availability = {
+  in_stock: 'https://schema.org/InStock', low_stock: 'https://schema.org/LimitedAvailability',
+  preorder: 'https://schema.org/PreOrder', out_of_stock: 'https://schema.org/OutOfStock',
+}[p.stock];
+const ogImage = photos[0] || '/og-default.png';
+const ld = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name,
+    description: desc,
+    sku: p.slug,
+    image: [new URL(ogImage, Astro.site).href],
+    brand: { '@type': 'Brand', name: 'Narkissos' },
+    category: categoryLabel(p.category, lang, true),
+    material: materialLabel(p.material, lang),
+    color: p.colors.map((c) => (lang === 'en' ? c.en : c.tr)).join(', '),
+    ...(p.size ? { size: p.size } : {}),
+    offers: {
+      '@type': 'Offer',
+      url,
+      priceCurrency: 'TRY',
+      price: p.price_try.toFixed(2),
+      availability,
+      itemCondition: 'https://schema.org/NewCondition',
+      seller: { '@type': 'Organization', name: 'Narkissos' },
+    },
+  },
+  {
+    '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: _('breadcrumbHome'), item: new URL(route('home', lang), Astro.site).href },
+      { '@type': 'ListItem', position: 2, name: categoryLabel(p.category, lang), item: new URL(route(catRoute, lang), Astro.site).href },
+      { '@type': 'ListItem', position: 3, name, item: url },
+    ],
+  },
+];
+---
+<Base lang={lang} title={name} description={desc.slice(0, 158)} image={ogImage} type="product" jsonld={ld}>
+  <div class="container pd">
+    <nav aria-label="breadcrumb" class="breadcrumb pd__crumbs"><ol>
+      <li><a href={route('home', lang)}>{_('breadcrumbHome')}</a></li>
+      <li><a href={route(catRoute, lang)}>{categoryLabel(p.category, lang)}</a></li>
+      <li><span aria-current="page">{name}</span></li>
+    </ol></nav>
+
+    <!-- GALERİ -->
+    <section class="gallery" aria-label={lang === 'tr' ? 'Ürün görselleri' : 'Product images'} data-gallery>
+      <div class="gallery__main art-frame">
+        {slides.map((s, idx) => (
+          <div class="slide" data-slide={idx} data-color-index={s.kind === 'art' ? s.i : (photoColorMatch && s.i < p.colors.length ? s.i : undefined)} hidden={idx !== 0}>
+            {s.kind === 'photo'
+              ? <ProductArt product={p} imageIndex={s.i} alt={`${name} – ${idx + 1}`} eager={idx === 0} />
+              : <ProductArt product={p} colorIndex={s.i} forceArt charms={charms} alt={`${name}${p.colors[s.i] ? ' – ' + (lang === 'en' ? p.colors[s.i].en : p.colors[s.i].tr) : ''}`} />}
+          </div>
+        ))}
+        <span class="gallery__ripple" aria-hidden="true"></span>
+      </div>
+      {slides.length > 1 && (
+        <div class="thumbs" role="tablist" aria-label={lang === 'tr' ? 'Görsel seç' : 'Choose image'}>
+          {slides.map((s, idx) => (
+            <button type="button" class="thumb art-frame" role="tab" aria-selected={idx === 0 ? 'true' : 'false'} data-thumb={idx} aria-label={`${idx + 1}`}>
+              {s.kind === 'photo'
+                ? <ProductArt product={p} imageIndex={s.i} alt="" />
+                : <ProductArt product={p} colorIndex={s.i} forceArt charms={charms} alt="" />}
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+
+    <!-- BİLGİ -->
+    <section class="info" aria-labelledby="pd-title">
+      <span class="eyebrow">{meta}</span>
+      <h1 id="pd-title">{name}</h1>
+      <div class="info__price">
+        <Price try={p.price_try} usd={usd} size="lg" />
+        <span class:list={['stock', `stock--${p.stock}`]}><i aria-hidden="true"></i>{stockLabel(p.stock, lang)}</span>
+      </div>
+      <p class="info__desc">{desc}</p>
+
+      <form class="opts" data-opts onsubmit="return false">
+        {p.category !== 'charm' && p.colors.length > 0 && (
+          <fieldset>
+            <legend>{_('colorsLabel')}: <strong data-color-name>{lang === 'en' ? p.colors[0].en : p.colors[0].tr}</strong></legend>
+            <div class="swatch-row">
+              {p.colors.map((c, i) => (
+                <label class="sw-opt" title={lang === 'en' ? c.en : c.tr}>
+                  <input type="radio" name="color" value={lang === 'en' ? c.en : c.tr} data-index={i} checked={i === 0} />
+                  <span class="swatch" style={`background:${c.hex}`}></span>
+                  <span class="sr-only">{lang === 'en' ? c.en : c.tr}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
+
+        {siblings.length > 1 && (
+          <fieldset>
+            <legend>{_('sizeSelect')}</legend>
+            <div class="size-row">
+              {siblings.map((s) => (
+                <a href={productUrl(s.slug, lang)} class:list={['size-opt', { 'is-active': s.id === p.id }]} aria-current={s.id === p.id ? 'page' : undefined}>
+                  <strong>{s.size}</strong><small>{sizeCm(s.size)}</small>
+                </a>
+              ))}
+            </div>
+          </fieldset>
+        )}
+
+        {canPersonalize && (
+          <div class="field">
+            <label for="pz">{isLetter ? _('personalizeLetter') : _('personalize')}</label>
+            <input class="input" id="pz" name="personal" maxlength={isLetter ? 1 : 18} placeholder={isLetter ? 'A' : _('personalizeHint')} data-personal autocomplete="off" />
+          </div>
+        )}
+      </form>
+
+      <div class="cta">
+        <a class="btn btn--block" href={waLink(waBase)} target="_blank" rel="noopener" data-wa data-wa-base={waBase} data-color-label={_('color')} data-personal-label={lang === 'tr' ? 'Kişiselleştirme' : 'Personalisation'}>
+          <Icon name="whatsapp" />{_('orderWhatsapp')}
+        </a>
+        <button type="button" class="btn btn--ghost btn--block" data-contact-open data-product={`${name}${p.size ? ' (' + p.size + ')' : ''}`}>
+          <Icon name="chat" />{_('orderContact')}
+        </button>
+        <FavButton slug={p.slug} lang={lang} withLabel />
+      </div>
+
+      {p.category === 'kilif' && (
+        <a class="combo-link" href={`${route('build', lang)}?cover=${p.slug}`}>
+          <Icon name="sparkle" size={18} />{lang === 'tr' ? 'Bu kılıfla kendi kombinini oluştur' : 'Build your own combo with this cover'}<Icon name="arrow" size={16} />
+        </a>
+      )}
+      {p.category === 'charm' && <p class="note-line"><Icon name="check" size={16} />{_('compatible')}</p>}
+
+      <div class="acc">
+        <details open>
+          <summary>{_('shareDetails')}<Icon name="plus" size={18} /></summary>
+          <dl class="specs">
+            <div><dt>{lang === 'tr' ? 'Kategori' : 'Category'}</dt><dd>{categoryLabel(p.category, lang, true)}</dd></div>
+            {p.size && <div><dt>{_('dimensions')}</dt><dd>{p.size} · {sizeCm(p.size)}</dd></div>}
+            <div><dt>{_('material')}</dt><dd>{materialLabel(p.material, lang)}</dd></div>
+            {p.colors.length > 0 && <div><dt>{_('color')}</dt><dd>{p.colors.map((c) => (lang === 'en' ? c.en : c.tr)).join(', ')}</dd></div>}
+            {p.category === 'kilif' && <div><dt>{lang === 'tr' ? 'Kapanış' : 'Closure'}</dt><dd>{lang === 'tr' ? 'Kılıfın etrafına dolanan deri ip' : 'Leather cord wrapped around the cover'}</dd></div>}
+            {p.category === 'charm' && <div><dt>{lang === 'tr' ? 'Takma şekli' : 'Attachment'}</dt><dd>{lang === 'tr' ? 'Halka' : 'Ring'}</dd></div>}
+            {p.booklet && <div><dt>{_('booklet')}</dt><dd>{bookletLabel(p.booklet, lang)} (A5)</dd></div>}
+          </dl>
+        </details>
+        <details><summary>{_('care')}<Icon name="plus" size={18} /></summary><p>{_('careText')}</p></details>
+        <details><summary>{_('shipping')}<Icon name="plus" size={18} /></summary><p>{_('shippingText')}</p></details>
+      </div>
+    </section>
+  </div>
+
+  {p.category === 'set' && (
+    <section class="container section--tight set-contents" aria-labelledby="set-title">
+      <h2 id="set-title" class="reveal">{_('setContents')}</h2>
+      <div class="set-grid">
+        {setCover && (
+          <a class="set-item reveal" href={productUrl(setCover.slug, lang)}>
+            <div class="art-frame"><ProductArt product={setCover} alt={pName(setCover, lang)} /></div>
+            <span class="eyebrow">01 · {_('includedCover')}</span><strong>{pName(setCover, lang)}</strong>
+          </a>
+        )}
+        <div class="set-item reveal" style="--d:.08s">
+          <div class="art-frame booklet-art"><Fragment set:html={`<svg viewBox="0 0 400 480" class="art" aria-hidden="true"><rect x="110" y="70" width="180" height="250" rx="4" fill="#FBFAF7" stroke="#E2E0DA"/><text x="200" y="110" text-anchor="middle" font-family="Jost,Arial" font-size="16" letter-spacing="4" fill="#0F4A2F">${bookletLabel(p.booklet, 'tr').toUpperCase()}</text>${Array.from({ length: 36 }, (_, i) => `<rect x="${137 + (i % 6) * 21}" y="${140 + Math.floor(i / 6) * 21}" width="21" height="21" fill="${p.booklet === 'cengel' && [4, 9, 14, 19, 27, 32].includes(i) ? '#3B3E41' : '#fff'}" stroke="#B5B8BB" stroke-width=".6"/>`).join('')}</svg>`} /></div>
+          <span class="eyebrow">02 · {_('booklet')}</span><strong>{bookletLabel(p.booklet, lang)} · A5</strong>
+        </div>
+        {setCharm && (
+          <a class="set-item reveal" style="--d:.16s" href={productUrl(setCharm.slug, lang)}>
+            <div class="art-frame"><ProductArt product={setCharm} alt={pName(setCharm, lang)} /></div>
+            <span class="eyebrow">03 · {_('includedCharm')}</span><strong>{pName(setCharm, lang)}</strong>
+          </a>
+        )}
+      </div>
+    </section>
+  )}
+
+  {related.length > 0 && (
+    <section class="container section--tight" aria-labelledby="rel-title">
+      <div class="section-head reveal">
+        <h2 id="rel-title">{relatedTitle}</h2>
+        <a class="link-arrow" href={route(p.category === 'kilif' ? 'charms' : p.category === 'charm' ? 'covers' : 'sets', lang)}>{_('viewAll')}</a>
+      </div>
+      <div class="grid-products grid-products--4">
+        {related.map((r, i) => <ProductCard product={r} lang={lang} charms={charms} index={i} />)}
+      </div>
+    </section>
+  )}
+</Base>
+
+<style>
+  .pd { display: grid; gap: 1.5rem 3rem; padding-top: 1rem; }
+  .pd__crumbs { grid-column: 1 / -1; margin: 0; }
+  .gallery { display: grid; gap: .7rem; min-width: 0; }
+  .gallery__main { aspect-ratio: 5 / 6; }
+  .slide { position: absolute; inset: 0; animation: fade .6s var(--ease); }
+  .slide :global(svg), .slide :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .slide :global(img) { object-fit: cover; }
+  .slide :global(img.art-img), .thumb :global(img.art-img) { object-fit: contain; }
+  @keyframes fade { from { opacity: 0; transform: scale(.985); } }
+  .gallery__ripple { position: absolute; left: 50%; bottom: 8%; width: 70%; height: 40px; border-radius: 50%; border: 1px solid var(--green); opacity: 0; transform: translate(-50%, 0); pointer-events: none; }
+  .gallery__ripple.go { animation: ripple-flat 1.2s var(--ease-out); }
+  @keyframes ripple-flat { from { opacity: .45; transform: translate(-50%, 0) scale(.3); } to { opacity: 0; transform: translate(-50%, 0) scale(1.2); } }
+  .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: .5rem; }
+  .thumb { aspect-ratio: 5 / 6; border: 1px solid transparent; transition: border-color .25s; }
+  .thumb[aria-selected='true'] { border-color: var(--green); }
+  .thumb :global(svg), .thumb :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  .info { min-width: 0; }
+  .info h1 { font-size: var(--fs-xl); font-weight: 300; margin-bottom: .8rem; }
+  .info__price { display: flex; align-items: center; gap: 1.2rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
+  .stock { display: inline-flex; align-items: center; gap: .45rem; font-size: var(--fs-xs); letter-spacing: .12em; text-transform: uppercase; color: var(--green); }
+  .stock i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 3px var(--green-50); }
+  .stock--low_stock { color: #8a6516; } .stock--low_stock i { box-shadow: 0 0 0 3px #f5ead2; }
+  .stock--out_of_stock { color: var(--danger); } .stock--out_of_stock i { box-shadow: 0 0 0 3px #f4dedb; }
+  .stock--preorder { color: var(--fume-500); }
+  .info__desc { color: var(--fume-500); margin-bottom: 1.6rem; }
+  .opts fieldset { border: 0; padding: 0; margin: 0 0 1.4rem; }
+  .opts legend { font-size: var(--fs-xs); letter-spacing: .16em; text-transform: uppercase; color: var(--fume-500); margin-bottom: .7rem; padding: 0; }
+  .opts legend strong { color: var(--fume-700); font-weight: 500; letter-spacing: .08em; }
+  .swatch-row { display: flex; gap: .6rem; flex-wrap: wrap; }
+  .sw-opt { position: relative; padding: 4px; border-radius: 50%; border: 1px solid transparent; cursor: pointer; transition: border-color .2s, transform .2s; }
+  .sw-opt:hover { transform: translateY(-2px); }
+  .sw-opt input { position: absolute; opacity: 0; }
+  .sw-opt:has(input:checked) { border-color: var(--fume-700); }
+  .sw-opt:has(input:focus-visible) { outline: 2px solid var(--green); outline-offset: 2px; }
+  .sw-opt .swatch { width: 34px; height: 34px; }
+  .size-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+  .size-opt { display: grid; justify-items: center; padding: .7rem .4rem; border: 1px solid var(--line); transition: border-color .25s, background .25s; }
+  .size-opt small { font-size: 11px; color: var(--fume-500); }
+  .size-opt:hover { border-color: var(--fume-300); }
+  .size-opt.is-active { border-color: var(--green); background: var(--green-50); }
+  .cta { display: grid; gap: .6rem; margin: .4rem 0 1.2rem; }
+  .combo-link, .note-line { display: flex; align-items: center; gap: .6rem; font-size: var(--fs-sm); color: var(--green); padding: .9rem 1rem; background: var(--mist); margin-bottom: 1.4rem; }
+  .combo-link :global(svg:last-child) { margin-left: auto; transition: transform .3s; }
+  .combo-link:hover :global(svg:last-child) { transform: translateX(4px); }
+  .acc details { border-top: 1px solid var(--line); }
+  .acc details:last-child { border-bottom: 1px solid var(--line); }
+  .acc summary { display: flex; justify-content: space-between; align-items: center; padding: 1.05rem 0; cursor: pointer; list-style: none; font-size: var(--fs-sm); letter-spacing: .14em; text-transform: uppercase; color: var(--fume-700); }
+  .acc summary::-webkit-details-marker { display: none; }
+  .acc summary :global(svg) { transition: transform .35s var(--ease); }
+  .acc details[open] summary :global(svg) { transform: rotate(45deg); }
+  .acc details > :not(summary) { padding-bottom: 1.2rem; font-size: var(--fs-sm); color: var(--fume-500); margin: 0; }
+  .specs { display: grid; gap: .45rem; }
+  .specs div { display: grid; grid-template-columns: 9rem 1fr; gap: 1rem; }
+  .specs dt { color: var(--fume-700); }
+  .specs dd { margin: 0; }
+
+  .set-contents h2 { font-size: var(--fs-xl); margin-bottom: 1.5rem; }
+  .set-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  .set-item { display: grid; gap: .3rem; }
+  .set-item .art-frame { margin-bottom: .6rem; }
+  .set-item .eyebrow { margin: 0; }
+  .set-item strong { font-weight: 400; color: var(--fume-700); }
+  .booklet-art :global(svg) { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  @media (min-width: 960px) {
+    .pd { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); padding-top: 1.5rem; }
+    .gallery { grid-template-columns: 76px 1fr; align-items: start; position: sticky; top: calc(var(--header-h) + 1rem); }
+    .gallery__main { grid-column: 2; grid-row: 1; }
+    .thumbs { grid-column: 1; grid-row: 1; grid-template-columns: 1fr; }
+    .info { padding-top: 1rem; }
+  }
+</style>
+
+<script>
+  const g = document.querySelector<HTMLElement>('[data-gallery]');
+  const slides = Array.from(g?.querySelectorAll<HTMLElement>('[data-slide]') ?? []);
+  const thumbs = Array.from(g?.querySelectorAll<HTMLElement>('[data-thumb]') ?? []);
+  const ripple = g?.querySelector<HTMLElement>('.gallery__ripple');
+  function show(i: number) {
+    slides.forEach((s, k) => (s.hidden = k !== i));
+    thumbs.forEach((t, k) => t.setAttribute('aria-selected', String(k === i)));
+    ripple?.classList.remove('go'); void ripple?.offsetWidth; ripple?.classList.add('go');
+  }
+  thumbs.forEach((t, i) => t.addEventListener('click', () => show(i)));
+  // klavye: ok tuşlarıyla galeri
+  g?.addEventListener('keydown', (e) => {
+    const cur = slides.findIndex((s) => !s.hidden);
+    if (e.key === 'ArrowRight') { show((cur + 1) % slides.length); thumbs[(cur + 1) % slides.length]?.focus(); }
+    if (e.key === 'ArrowLeft') { show((cur - 1 + slides.length) % slides.length); thumbs[(cur - 1 + slides.length) % slides.length]?.focus(); }
+  });
+  // mobilde kaydırma
+  let sx = 0;
+  g?.addEventListener('touchstart', (e) => (sx = e.touches[0].clientX), { passive: true });
+  g?.addEventListener('touchend', (e) => {
+    const dx = e.changedTouches[0].clientX - sx;
+    if (Math.abs(dx) < 40 || slides.length < 2) return;
+    const cur = slides.findIndex((s) => !s.hidden);
+    show(dx < 0 ? (cur + 1) % slides.length : (cur - 1 + slides.length) % slides.length);
+  });
+
+  // Renk seçimi → galeri + WhatsApp mesajı
+  const opts = document.querySelector<HTMLFormElement>('[data-opts]');
+  const wa = document.querySelector<HTMLAnchorElement>('[data-wa]');
+  const colorName = document.querySelector('[data-color-name]');
+  function updateWa() {
+    if (!wa || !opts) return;
+    const fd = new FormData(opts);
+    const lines = [wa.dataset.waBase!];
+    const color = fd.get('color');
+    const personal = String(fd.get('personal') || '').trim();
+    const parts = lines[0].split('\n');
+    const extra: string[] = [];
+    if (color) extra.push(`• ${wa.dataset.colorLabel}: ${color}`);
+    if (personal) extra.push(`• ${wa.dataset.personalLabel}: ${personal}`);
+    parts.splice(2, 0, ...extra);
+    const phone = new URL(wa.href).pathname;
+    wa.href = `https://wa.me${phone}?text=${encodeURIComponent(parts.join('\n'))}`;
+  }
+  opts?.addEventListener('input', (e) => {
+    const el = e.target as HTMLInputElement;
+    if (el.name === 'color') {
+      if (colorName) colorName.textContent = el.value;
+      const idx = slides.findIndex((s) => s.dataset.colorIndex === el.dataset.index);
+      if (idx >= 0) show(idx);
+    }
+    updateWa();
+  });
+  updateWa();
+</script>

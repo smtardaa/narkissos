@@ -1,0 +1,82 @@
+---
+import Logo from './Logo.astro';
+import Icon from './Icon.astro';
+import { route, t, type Lang } from '../lib/i18n';
+import { INSTAGRAM, ETSY, SHOPIER, waLink } from '../lib/shop';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const _ = t(lang);
+const ig = INSTAGRAM();
+const etsy = ETSY();
+const shopier = SHOPIER();
+const year = new Date().getFullYear();
+---
+<footer class="footer">
+  <svg class="footer__wave" viewBox="0 0 1440 40" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 20 C 120 0, 240 40, 360 20 S 600 0, 720 20 S 960 40, 1080 20 S 1320 0, 1440 20 V40 H0Z" fill="currentColor" />
+  </svg>
+  <div class="container footer__grid">
+    <div class="footer__brand">
+      <Logo reflect size="md" />
+      <p>{_('footerTagline')}</p>
+      <div class="social">
+        <a class="icon-btn" href={waLink(_('waGeneral'))} target="_blank" rel="noopener" aria-label="WhatsApp"><Icon name="whatsapp" /></a>
+        {ig
+          ? <a class="icon-btn" href={ig} target="_blank" rel="noopener" aria-label="Instagram"><Icon name="instagram" /></a>
+          : <span class="icon-btn is-soon" title={lang === 'tr' ? 'Instagram yakında' : 'Instagram coming soon'} aria-label={lang === 'tr' ? 'Instagram yakında' : 'Instagram coming soon'}><Icon name="instagram" /></span>}
+        {etsy && <a class="icon-btn" href={etsy} target="_blank" rel="noopener" aria-label="Etsy"><Icon name="etsy" /></a>}
+        {shopier && <a class="icon-btn" href={shopier} target="_blank" rel="noopener" aria-label="Shopier"><Icon name="bag" /></a>}
+      </div>
+    </div>
+    <nav aria-label={_('footerShop')}>
+      <h2>{_('footerShop')}</h2>
+      <a href={route('covers', lang)}>{_('navCovers')}</a>
+      <a href={route('charms', lang)}>{_('navCharms')}</a>
+      <a href={route('build', lang)}>{_('navBuild')}</a>
+      <a href={route('sets', lang)}>{_('navSets')}</a>
+      <a href={route('favorites', lang)}>{_('favorites')}</a>
+    </nav>
+    <nav aria-label={_('footerHelp')}>
+      <h2>{_('footerHelp')}</h2>
+      <a href={route('about', lang)}>{_('navAbout')}</a>
+      <a href={route('faq', lang)}>{_('navFaq')}</a>
+      <a href={route('contact', lang)}>{_('navContact')}</a>
+      <a href="tel:+905438840626">+90 543 884 06 26</a>
+    </nav>
+    <nav aria-label={_('footerLegal')}>
+      <h2>{_('footerLegal')}</h2>
+      <a href={route('kvkk', lang)}>{lang === 'tr' ? 'KVKK Aydınlatma Metni' : 'Privacy Notice'}</a>
+      <a href={route('cookies', lang)}>{lang === 'tr' ? 'Çerez Politikası' : 'Cookie Policy'}</a>
+      <a href={route('distance', lang)}>{lang === 'tr' ? 'Mesafeli Satış Sözleşmesi' : 'Distance Sales Agreement'}</a>
+      <button type="button" class="linklike" data-cookie-settings>{lang === 'tr' ? 'Çerez tercihleri' : 'Cookie preferences'}</button>
+    </nav>
+  </div>
+  <div class="container footer__bottom">
+    <span>© {year} Narkissos. {_('rights')}</span>
+    <span>{_('priceNote')}</span>
+  </div>
+</footer>
+
+<style>
+  .footer { position: relative; background: var(--green); color: rgba(255, 255, 255, .78); margin-top: var(--space-section); }
+  .footer__wave { position: absolute; top: -39px; left: 0; width: 100%; height: 40px; color: var(--green); }
+  .footer__grid { display: grid; gap: 2.5rem; padding-block: 4.5rem 3rem; grid-template-columns: 1fr 1fr; }
+  .footer__brand { grid-column: 1 / -1; }
+  .footer__brand :global(.logo) { color: #fff; align-items: flex-start; }
+  .footer__brand :global(.logo__mirror) { background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,.35)); -webkit-background-clip: text; background-clip: text; }
+  .footer__brand p { margin: 1rem 0 1.2rem; max-width: 22rem; font-size: var(--fs-sm); }
+  .social { display: flex; gap: .3rem; margin-left: -10px; }
+  .social .icon-btn { color: #fff; }
+  .social .icon-btn:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+  .is-soon { opacity: .45; cursor: default; }
+  nav { display: grid; align-content: start; gap: .55rem; font-size: var(--fs-sm); }
+  nav h2 { color: #fff; font-size: var(--fs-xs); letter-spacing: .24em; text-transform: uppercase; font-weight: 500; margin-bottom: .6rem; }
+  nav a, .linklike { width: fit-content; transition: color .2s; text-align: left; font-size: var(--fs-sm); color: inherit; }
+  nav a:hover, .linklike:hover { color: #fff; }
+  .footer__bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; padding-block: 1.4rem 2rem; border-top: 1px solid rgba(255, 255, 255, .14); font-size: var(--fs-xs); letter-spacing: .06em; }
+  @media (min-width: 900px) {
+    .footer__grid { grid-template-columns: 1.6fr 1fr 1fr 1fr; }
+    .footer__brand { grid-column: auto; }
+  }
+</style>

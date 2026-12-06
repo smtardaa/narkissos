@@ -1,0 +1,27 @@
+---
+import Icon from './Icon.astro';
+import { t, type Lang } from '../lib/i18n';
+interface Props { slug: string; lang: Lang; class?: string; withLabel?: boolean }
+const { slug, lang, class: cls, withLabel = false } = Astro.props;
+const _ = t(lang);
+---
+<button
+  type="button"
+  class:list={['fav', { 'fav--label': withLabel }, cls]}
+  data-fav={slug}
+  aria-pressed="false"
+  aria-label={_('addFav')}
+  data-label-add={_('addFav')}
+  data-label-remove={_('removeFav')}
+>
+  <Icon name="heart" size={20} />
+  {withLabel && <span data-fav-text>{_('addFav')}</span>}
+</button>
+<style>
+  .fav { display: inline-grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; color: var(--fume-700); background: rgba(255,255,255,.75); backdrop-filter: blur(4px); transition: transform .3s var(--ease-out), color .25s, background .25s; }
+  .fav:hover { color: var(--green); background: #fff; }
+  .fav[aria-pressed='true'] { color: var(--green); }
+  .fav[aria-pressed='true'] :global(svg) { fill: currentColor; animation: beat .45s var(--ease-out); }
+  .fav--label { display: inline-flex; gap: .6rem; width: auto; height: auto; min-height: 52px; padding: 0 1.2rem; border-radius: var(--radius); border: 1px solid var(--line); background: #fff; font-size: var(--fs-sm); letter-spacing: .1em; text-transform: uppercase; }
+  @keyframes beat { 0% { transform: scale(1); } 40% { transform: scale(1.3); } 100% { transform: scale(1); } }
+</style>

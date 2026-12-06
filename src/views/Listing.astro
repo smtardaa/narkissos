@@ -1,0 +1,254 @@
+---
+/** Kategori listeleme sayfası (kılıflar / charm'lar / setler) + istemci tarafı filtreler. */
+import Base from '../layouts/Base.astro';
+import ProductCard from '../components/ProductCard.astro';
+import Icon from '../components/Icon.astro';
+import { getProducts, type Category } from '../lib/db';
+import { route, t, L, type Lang } from '../lib/i18n';
+import { materialLabel } from '../lib/shop';
+import { SEASONS, SIZES, THEMES, CHARM_TYPES } from '../data/catalog.mjs';
+
+interface Props { lang: Lang; category: Category }
+const { lang, category } = Astro.props;
+const _ = t(lang);
+
+const all = await getProducts();
+const items = all.filter((p) => p.category === category);
+const charms = all.filter((p) => p.category === 'charm');
+
+const copy = {
+  kilif: {
+    title: { tr: 'Ajanda Kılıfları', en: 'Planner Covers' },
+    intro: { tr: 'Hakiki deriden, elde dikilmiş; ip ile dolanarak kapanan kılıflar. A5, A6 ve Pocket boyutlarında, her mevsim dört renkte.', en: 'Hand-stitched genuine leather covers that close with a wrap-around cord. In A5, A6 and Pocket, four colours every season.' },
+    route: 'covers' as const,
+  },
+  charm: {
+    title: { tr: 'Charm’lar', en: 'Charms' },
+    intro: { tr: 'Kılıfınızın ipine ya da halkasına takılan küçük hikâyeler: gök cisimleri, burçlar, mevsimler ve harfler.', en: 'Little stories that hang from your cover’s cord or ring: celestial bodies, zodiac signs, seasons and letters.' },
+    route: 'charms' as const,
+  },
+  set: {
+    title: { tr: 'Setler', en: 'Sets' },
+    intro: { tr: 'A5 kılıf + oyun kitapçığı + 1 charm. Sudoku, çengel bulmaca ve kelime avı kitapçıkları yalnızca setlerde bulunur.', en: 'A5 cover + puzzle booklet + 1 charm. Sudoku, crossword and word search booklets are only available in sets.' },
+    route: 'sets' as const,
+  },
+}[category];
+
+const prices = items.map((p) => p.price_try);
+const minP = Math.min(...prices, 0);
+const maxP = Math.max(...prices, 0);
+const materials = [...new Set(items.map((p) => p.material))];
+const colorMap = new Map<string, { key: string; hex: string; tr: string; en: string }>();
+items.forEach((p) => p.colors.forEach((c) => colorMap.set(c.key, c)));
+const showFilters = category !== 'set';
+const crumbs = [{ href: route('home', lang), label: _('breadcrumbHome') }, { href: route(copy.route, lang), label: L(copy.title, lang) }];
+const ld = {
+  '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+  itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.label, item: new URL(c.href, Astro.site).href })),
+};
+---
+<Base lang={lang} title={L(copy.title, lang)} description={L(copy.intro, lang)} jsonld={ld}>
+  <header class="page-hero container">
+    <nav aria-label="breadcrumb" class="breadcrumb"><ol>{crumbs.map((c, i) => <li>{i < crumbs.length - 1 ? <a href={c.href}>{c.label}</a> : <span aria-current="page">{c.label}</span>}</li>)}</ol></nav>
+    <h1 class="rise">{L(copy.title, lang)}</h1>
+    <p class="rise" style="--d:.08s">{L(copy.intro, lang)}</p>
+    <svg class="ripple-line" viewBox="0 0 200 14" preserveAspectRatio="none" aria-hidden="true" style="max-width:140px;margin:1.6rem auto 0"><path d="M0 7 Q12.5 0 25 7 T50 7 T75 7 T100 7 T125 7 T150 7 T175 7 T200 7" fill="none" stroke="currentColor"/></svg>
+  </header>
+
+  <div class="container listing" class:list={{ 'listing--nofilter': !showFilters }}>
+    {showFilters && (
+      <>
+        <dialog class="filters" id="filters" data-filters-dialog aria-labelledby="filters-title">
+          <form data-filters>
+            <div class="filters__head">
+              <h2 id="filters-title">{_('filters')}</h2>
+              <button type="button" class="icon-btn filters__close" aria-label={_('close')} data-filters-close><Icon name="close" /></button>
+            </div>
+
+            {category === 'kilif' && (
+              <>
+                <fieldset><legend>{_('size')}</legend><div class="chips">
+                  {Object.entries(SIZES).map(([k, s]) => <label class="chip"><input type="checkbox" name="size" value={k} />{s.label}<small>{s.cm}</small></label>)}
+                </div></fieldset>
+                <fieldset><legend>{_('season')}</legend><div class="chips">
+                  {Object.entries(SEASONS).map(([k, s]) => <label class="chip"><input type="checkbox" name="season" value={k} />{L(s, lang)} · <em class="accent">{L(s.collection, lang)}</em></label>)}
+                </div></fieldset>
+              </>
+            )}
+            {category === 'charm' && (
+              <>
+                <fieldset><legend>{_('type')}</legend><div class="chips">
+                  {Object.entries(CHARM_TYPES).map(([k, v]) => <label class="chip"><input type="checkbox" name="type" value={k} />{L(v, lang)}</label>)}
+                </div></fieldset>
+                <fieldset><legend>{_('theme')}</legend><div class="chips">
+                  {Object.entries(THEMES).map(([k, v]) => <label class="chip"><input type="checkbox" name="theme" value={k} />{L(v, lang)}</label>)}
+                </div></fieldset>
+              </>
+            )}
+            {colorMap.size > 1 && (
+              <fieldset><legend>{_('color')}</legend><div class="swatches">
+                {[...colorMap.values()].map((c) => (
+                  <label class="sw" title={L(c, lang)}><input type="checkbox" name="color" value={c.key} /><span class="swatch" style={`background:${c.hex}`}></span><span class="sr-only">{L(c, lang)}</span></label>
+                ))}
+              </div></fieldset>
+            )}
+            <fieldset><legend>{_('material')}</legend><div class="chips">
+              {materials.map((m) => <label class="chip"><input type="checkbox" name="material" value={m} />{materialLabel(m, lang)}</label>)}
+            </div></fieldset>
+            <fieldset><legend>{_('price')} (₺)</legend>
+              <div class="range">
+                <label><span class="sr-only">{_('minPrice')}</span><input class="input" type="number" name="min" inputmode="numeric" min={minP} max={maxP} step="50" placeholder={`${_('minPrice')} ${minP}`} /></label>
+                <span aria-hidden="true">—</span>
+                <label><span class="sr-only">{_('maxPrice')}</span><input class="input" type="number" name="max" inputmode="numeric" min={minP} max={maxP} step="50" placeholder={`${_('maxPrice')} ${maxP}`} /></label>
+              </div>
+            </fieldset>
+            <div class="filters__foot">
+              <button type="reset" class="btn btn--ghost">{_('clearFilters')}</button>
+              <button type="button" class="btn filters__apply" data-filters-close>{lang === 'tr' ? 'Göster' : 'Show'} (<span data-count>{items.length}</span>)</button>
+            </div>
+          </form>
+        </dialog>
+      </>
+    )}
+
+    <section class="results" aria-live="polite">
+      <div class="toolbar">
+        {showFilters && <button type="button" class="chip filters-btn" data-filters-open aria-controls="filters"><Icon name="filter" size={18} />{_('filters')}<span class="badge-count" data-active-count></span></button>}
+        <span class="muted count"><span data-count>{items.length}</span> {_('results')}</span>
+        {showFilters && (
+          <label class="sort"><span class="sr-only">{_('sort')}</span>
+            <select class="select" data-sort>
+              <option value="default">{_('sortDefault')}</option>
+              <option value="asc">{_('sortPriceAsc')}</option>
+              <option value="desc">{_('sortPriceDesc')}</option>
+              <option value="new">{_('sortNew')}</option>
+            </select>
+          </label>
+        )}
+      </div>
+      <div class="grid-products" data-grid>
+        {items.map((p, i) => <ProductCard product={p} lang={lang} charms={charms} eager={i < 2} index={i} />)}
+      </div>
+      <p class="empty" hidden data-empty>{_('noResults')}</p>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .listing { display: grid; gap: 2rem; padding-bottom: 2rem; }
+  .toolbar { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .toolbar .count { font-size: var(--fs-sm); margin-right: auto; }
+  .filters-btn { position: relative; }
+  .filters-btn .badge-count { position: static; margin-left: .2rem; }
+  .sort .select { min-height: 42px; padding: .4rem 2.2rem .4rem 1rem; border-radius: 999px; font-size: var(--fs-sm); appearance: none; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2344474a' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 1rem center; }
+  .empty { text-align: center; padding: 4rem 1rem; color: var(--fume-500); }
+
+  /* Filtre paneli: mobilde çekmece, masaüstünde yan sütun */
+  .filters { margin: 0 0 0 auto; padding: 0; border: 0; width: min(92vw, 400px); height: 100dvh; max-height: none; background: #fff; color: var(--fume); }
+  .filters::backdrop { background: rgba(20, 30, 25, .35); }
+  .filters[open] { animation: from-right .45s var(--ease-out); }
+  @keyframes from-right { from { transform: translateX(100%); } }
+  .filters form { display: flex; flex-direction: column; min-height: 100%; padding: 1.2rem 1.4rem 0; }
+  .filters__head { display: flex; justify-content: space-between; align-items: center; margin-bottom: .5rem; }
+  .filters__head h2 { font-size: var(--fs-lg); margin: 0; }
+  fieldset { border: 0; border-top: 1px solid var(--line); padding: 1.1rem 0 1.3rem; margin: 0; }
+  legend { font-size: var(--fs-xs); letter-spacing: .2em; text-transform: uppercase; color: var(--fume-500); font-weight: 500; padding: 0; margin-bottom: .8rem; float: left; width: 100%; }
+  .chips, .swatches { clear: both; display: flex; flex-wrap: wrap; gap: .45rem; }
+  .chip { position: relative; cursor: pointer; }
+  .chip small { font-size: 11px; opacity: .65; }
+  .sw { position: relative; cursor: pointer; border-radius: 50%; padding: 3px; border: 1px solid transparent; transition: border-color .2s; }
+  .sw input { position: absolute; opacity: 0; }
+  .sw:has(input:checked) { border-color: var(--green); }
+  .sw:has(input:focus-visible) { outline: 2px solid var(--green); outline-offset: 2px; }
+  .sw .swatch { width: 28px; height: 28px; }
+  .range { clear: both; display: flex; align-items: center; gap: .6rem; }
+  .range .input { min-height: 44px; }
+  .filters__foot { position: sticky; bottom: 0; display: grid; grid-template-columns: 1fr 1.4fr; gap: .6rem; margin-top: auto; padding: 1rem 0 1.2rem; background: #fff; border-top: 1px solid var(--line); }
+  .filters__foot .btn { padding-inline: .8rem; min-height: 48px; }
+
+  @media (min-width: 1080px) {
+    .listing { grid-template-columns: 270px 1fr; gap: 3rem; }
+    .listing--nofilter { grid-template-columns: 1fr; }
+    .filters { display: block; position: sticky; top: calc(var(--header-h) + 1.5rem); align-self: start; width: auto; height: auto; max-height: calc(100dvh - var(--header-h) - 3rem); overflow: auto; margin: 0; animation: none; scrollbar-width: thin; }
+    .filters form { padding: 0; }
+    .filters__close, .filters__apply, .filters-btn { display: none; }
+    .filters__foot { grid-template-columns: 1fr; position: static; border: 0; }
+  }
+</style>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('[data-filters]');
+  const dlg = document.querySelector<HTMLDialogElement>('[data-filters-dialog]');
+  const grid = document.querySelector<HTMLElement>('[data-grid]')!;
+  const cards = Array.from(grid.querySelectorAll<HTMLElement>('[data-card]'));
+  const sortSel = document.querySelector<HTMLSelectElement>('[data-sort]');
+  const empty = document.querySelector<HTMLElement>('[data-empty]')!;
+  const counters = document.querySelectorAll<HTMLElement>('[data-count]');
+  const activeBadge = document.querySelector<HTMLElement>('[data-active-count]');
+  const keys = ['size', 'season', 'type', 'theme', 'color', 'material'];
+
+  document.querySelector('[data-filters-open]')?.addEventListener('click', () => dlg?.showModal());
+  document.querySelectorAll('[data-filters-close]').forEach((b) => b.addEventListener('click', () => dlg?.close()));
+  dlg?.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+
+  function state() {
+    const fd = form ? new FormData(form) : new FormData();
+    const s: Record<string, string[]> = {};
+    keys.forEach((k) => (s[k] = fd.getAll(k) as string[]));
+    return { s, min: Number(fd.get('min')) || 0, max: Number(fd.get('max')) || Infinity };
+  }
+
+  function apply(pushUrl = true) {
+    const { s, min, max } = state();
+    let shown = 0;
+    for (const c of cards) {
+      const d = c.dataset;
+      const ok =
+        (!s.size.length || s.size.includes(d.size!)) &&
+        (!s.season.length || s.season.includes(d.season!)) &&
+        (!s.type.length || s.type.includes(d.type!)) &&
+        (!s.theme.length || s.theme.includes(d.theme!)) &&
+        (!s.material.length || s.material.includes(d.material!)) &&
+        (!s.color.length || s.color.some((k) => d.colors!.split(' ').includes(k))) &&
+        Number(d.price) >= min && Number(d.price) <= max;
+      c.hidden = !ok;
+      if (ok) { shown++; c.classList.add('is-in'); }
+    }
+    const sort = sortSel?.value || 'default';
+    const sorted = [...cards].sort((a, b) => {
+      const pa = Number(a.dataset.price), pb = Number(b.dataset.price);
+      if (sort === 'asc') return pa - pb;
+      if (sort === 'desc') return pb - pa;
+      if (sort === 'new') return Number(b.dataset.new) - Number(a.dataset.new) || Number(b.dataset.id) - Number(a.dataset.id);
+      return Number(a.dataset.order) - Number(b.dataset.order);
+    });
+    sorted.forEach((c) => grid.appendChild(c));
+    counters.forEach((el) => (el.textContent = String(shown)));
+    empty.hidden = shown > 0;
+    const active = Object.values(s).reduce((n, v) => n + v.length, 0) + (min ? 1 : 0) + (max !== Infinity ? 1 : 0);
+    if (activeBadge) activeBadge.textContent = active ? String(active) : '';
+
+    if (pushUrl) {
+      const u = new URL(location.href);
+      keys.forEach((k) => (s[k].length ? u.searchParams.set(k, s[k].join(',')) : u.searchParams.delete(k)));
+      min ? u.searchParams.set('min', String(min)) : u.searchParams.delete('min');
+      max !== Infinity ? u.searchParams.set('max', String(max)) : u.searchParams.delete('max');
+      sort !== 'default' ? u.searchParams.set('sort', sort) : u.searchParams.delete('sort');
+      history.replaceState(null, '', u);
+    }
+  }
+
+  // URL'deki filtreleri forma yükle (?season=kis gibi bağlantılar için)
+  const params = new URLSearchParams(location.search);
+  if (form) {
+    keys.forEach((k) => params.get(k)?.split(',').forEach((v) => {
+      const el = form.querySelector<HTMLInputElement>(`input[name="${k}"][value="${CSS.escape(v)}"]`);
+      if (el) el.checked = true;
+    }));
+    (['min', 'max'] as const).forEach((k) => { const v = params.get(k); if (v) (form.elements.namedItem(k) as HTMLInputElement).value = v; });
+    form.addEventListener('input', () => apply());
+    form.addEventListener('reset', () => setTimeout(() => apply(), 0));
+  }
+  if (sortSel) { sortSel.value = params.get('sort') || 'default'; sortSel.addEventListener('change', () => apply()); }
+  if (location.search) apply(false);
+</script>

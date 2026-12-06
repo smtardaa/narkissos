@@ -1,0 +1,39 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import Logo from '../../components/Logo.astro';
+import { checkLogin, createSession, isAuthed, loginLimited, loginFailed, loginOk } from '../../lib/auth';
+
+if (isAuthed(Astro.cookies)) return Astro.redirect('/admin');
+let error = '';
+if (Astro.request.method === 'POST') {
+  const ip = Astro.clientAddress || 'x';
+  if (loginLimited(ip)) error = 'Çok fazla hatalı deneme. 15 dakika sonra tekrar deneyin.';
+  else {
+    const fd = await Astro.request.formData();
+    if (checkLogin(String(fd.get('user') || ''), String(fd.get('password') || ''))) {
+      loginOk(ip);
+      createSession(Astro.cookies, Astro.url.protocol === 'https:');
+      return Astro.redirect('/admin');
+    }
+    loginFailed(ip);
+    error = 'Kullanıcı adı veya şifre hatalı.';
+  }
+}
+const devHint = !import.meta.env.PROD && !(process.env.ADMIN_PASSWORD_HASH || import.meta.env.ADMIN_PASSWORD_HASH);
+---
+<Admin title="Giriş" bare>
+  <form method="post" class="login a-card">
+    <Logo reflect />
+    <h1>Yönetim paneli</h1>
+    {error && <p class="a-flash err" role="alert">{error}</p>}
+    {devHint && <p class="a-flash">Yerel geliştirme: kullanıcı <b>admin</b>, şifre <b>narkissos</b>. Canlıda .env içindeki ADMIN_PASSWORD_HASH kullanılır.</p>}
+    <div class="field"><label for="u">Kullanıcı adı</label><input class="input" id="u" name="user" autocomplete="username" required /></div>
+    <div class="field"><label for="p">Şifre</label><input class="input" id="p" name="password" type="password" autocomplete="current-password" required /></div>
+    <button class="btn btn--block" type="submit">Giriş yap</button>
+  </form>
+</Admin>
+<style>
+  .login { max-width: 400px; margin: 8vh auto; display: grid; gap: .4rem; text-align: center; padding: 2.5rem 2rem; }
+  .login h1 { font-size: var(--fs-md); font-weight: 400; margin: 1.5rem 0 1rem; }
+  .login .field { text-align: left; }
+</style>

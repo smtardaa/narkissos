@@ -1,0 +1,17 @@
+---
+/** Fiyat: TL ve USD birlikte basılır, görünen para birimi CSS ile seçilir (html[data-cur]). */
+import { fmtTRY, fmtUSD } from '../lib/shop';
+interface Props { try: number; usd: number; class?: string; size?: 'sm' | 'md' | 'lg' }
+const { try: tl, usd, class: cls, size = 'md' } = Astro.props;
+---
+<span class:list={['price', `price--${size}`, cls]}>
+  <span class="p-try">{fmtTRY(tl)}</span><span class="p-usd">{fmtUSD(usd)}</span>
+</span>
+<style is:global>
+  .price { font-variant-numeric: tabular-nums; letter-spacing: .04em; color: var(--fume-700); }
+  .price--lg { font-size: var(--fs-lg); font-weight: 300; }
+  .price--sm { font-size: var(--fs-sm); }
+  .p-usd { display: none; }
+  html[data-cur='USD'] .p-try { display: none; }
+  html[data-cur='USD'] .p-usd { display: inline; }
+</style>

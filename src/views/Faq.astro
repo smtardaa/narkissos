@@ -1,0 +1,92 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import { route, t, type Lang } from '../lib/i18n';
+import { waLink } from '../lib/shop';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const _ = t(lang);
+const tr = lang === 'tr';
+
+const groups = tr ? [
+  { title: 'Ürünler', items: [
+    ['Kılıflar hangi boyutlarda?', 'A5 (15 × 21 cm), A6 (10,5 × 14,8 cm) ve Pocket (9 × 14 cm) olmak üzere üç boyutumuz var. Ajandanızın ölçüsüne en yakın boyutu seçmeniz yeterli; emin değilseniz WhatsApp’tan ajandanızın ölçüsünü yazın, birlikte karar verelim.'],
+    ['Hangi malzemeyi kullanıyorsunuz?', 'Kılıflarımızın tamamı hakiki deridir. Charm’lar altın kaplama pirinç veya 925 ayar gümüş, püsküller ise ipek ipliktir.'],
+    ['Kılıf nasıl kapanıyor?', 'Kılıfın arkasına sabitlenen ince deri ip, kılıfın etrafına dolanarak ajandanızı kapalı tutar. Charm’ları bu ipe veya halkasına takabilirsiniz.'],
+    ['Charm’lar her kılıfa uyar mı?', 'Evet. Tüm charm’lar halka ile takılır ve bütün Narkissos kılıflarıyla uyumludur.'],
+    ['Oyun kitapçıklarını ayrı satın alabilir miyim?', 'Sudoku, çengel bulmaca ve kelime avı kitapçıkları yalnızca A5 kılıf + kitapçık + 1 charm içeren setlerimizde sunulur.'],
+  ]},
+  { title: 'Kişiselleştirme', items: [
+    ['Kılıfa isim baskısı yapılıyor mu?', 'Evet. Ön kapağa en fazla 18 karakterlik isim veya baş harf baskısı yapabiliyoruz. Sipariş verirken ürün sayfasındaki kişiselleştirme alanına yazmanız yeterli.'],
+    ['Kişiselleştirilmiş ürünleri iade edebilir miyim?', 'Kişiye özel hazırlanan ürünler, Mesafeli Sözleşmeler Yönetmeliği gereği cayma hakkı kapsamı dışındadır. Üretim hatası durumunda elbette yanınızdayız.'],
+  ]},
+  { title: 'Sipariş & teslimat', items: [
+    ['Nasıl sipariş verebilirim?', 'Ürün sayfasındaki “WhatsApp ile sipariş ver” butonuna dokunduğunuzda ürün bilgisi mesajınıza otomatik eklenir. Dilerseniz “Satın almak için iletişime geç” ile form doldurabilirsiniz.'],
+    ['Kargo ne kadar sürer?', 'Kişiselleştirilmemiş ürünler 1–3 iş gününde, kişiselleştirilmiş ürünler 5–7 iş gününde kargoya verilir.'],
+    ['Yurt dışına gönderim var mı?', 'Evet, yurt dışı siparişleri için fiyatları USD olarak da gösteriyoruz. Kargo ücreti ülkeye göre değişir; WhatsApp’tan bilgi alabilirsiniz.'],
+  ]},
+  { title: 'Bakım', items: [
+    ['Deri kılıfımı nasıl korurum?', 'Doğrudan güneş ışığından ve nemden uzak tutun. Yılda birkaç kez renksiz deri kremiyle besleyebilirsiniz. Deri zamanla yumuşar ve size özgü bir patina kazanır.'],
+  ]},
+] : [
+  { title: 'Products', items: [
+    ['What sizes are the covers?', 'We offer three sizes: A5 (15 × 21 cm), A6 (10.5 × 14.8 cm) and Pocket (9 × 14 cm). Choose the one closest to your planner; if unsure, send us your planner’s dimensions on WhatsApp.'],
+    ['What material do you use?', 'All our covers are genuine leather. Charms are gold-plated brass or 925 sterling silver, and tassels are silk thread.'],
+    ['How does the cover close?', 'A slim leather cord fixed to the back wraps around the cover to keep your planner closed. You can hang charms on the cord or its ring.'],
+    ['Do charms fit every cover?', 'Yes. All charms attach with a ring and fit every Narkissos cover.'],
+    ['Can I buy the puzzle booklets separately?', 'Sudoku, crossword and word search booklets are only offered in our sets: A5 cover + booklet + 1 charm.'],
+  ]},
+  { title: 'Personalisation', items: [
+    ['Can you emboss a name?', 'Yes. We can emboss a name or initials of up to 18 characters on the front. Just type it in the personalisation field on the product page.'],
+    ['Can personalised items be returned?', 'Items made to your specification are excluded from the right of withdrawal. In case of a manufacturing defect, we are of course here for you.'],
+  ]},
+  { title: 'Orders & delivery', items: [
+    ['How do I order?', 'Tap “Order via WhatsApp” on any product page and the product details are added to your message automatically. Or use “Contact us to purchase” to fill in a form.'],
+    ['How long does shipping take?', 'Standard items ship within 1–3 business days, personalised items within 5–7 business days.'],
+    ['Do you ship internationally?', 'Yes — prices are also shown in USD. Shipping costs vary by country; ask us on WhatsApp.'],
+  ]},
+  { title: 'Care', items: [
+    ['How do I care for my leather cover?', 'Keep it away from direct sunlight and moisture, and nourish it with a colourless leather cream a few times a year. The leather softens and develops a patina unique to you.'],
+  ]},
+];
+const ld = {
+  '@context': 'https://schema.org', '@type': 'FAQPage',
+  mainEntity: groups.flatMap((g) => g.items.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } }))),
+};
+---
+<Base lang={lang} title={tr ? 'Sıkça Sorulan Sorular' : 'Frequently Asked Questions'} jsonld={ld}>
+  <header class="page-hero container">
+    <h1 class="rise">{tr ? 'Sıkça Sorulan Sorular' : 'Frequently Asked Questions'}</h1>
+    <p class="rise" style="--d:.08s">{tr ? 'Aradığınızı bulamazsanız bize yazın.' : 'Can’t find what you’re looking for? Write to us.'}</p>
+  </header>
+  <div class="container faq">
+    {groups.map((g) => (
+      <section class="reveal">
+        <h2>{g.title}</h2>
+        {g.items.map(([q, a]) => (
+          <details>
+            <summary>{q}<Icon name="plus" size={18} /></summary>
+            <p>{a}</p>
+          </details>
+        ))}
+      </section>
+    ))}
+    <div class="faq__cta">
+      <a class="btn" href={waLink(_('waGeneral'))} target="_blank" rel="noopener"><Icon name="whatsapp" />WhatsApp</a>
+      <a class="btn btn--ghost" href={route('contact', lang)}>{_('navContact')}</a>
+    </div>
+  </div>
+</Base>
+<style>
+  .faq { max-width: 52rem; }
+  section { margin-bottom: 2.5rem; }
+  h2 { font-size: var(--fs-xs); letter-spacing: .24em; text-transform: uppercase; color: var(--green); font-weight: 500; margin-bottom: .6rem; }
+  details { border-bottom: 1px solid var(--line); }
+  summary { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.15rem 0; cursor: pointer; list-style: none; font-size: var(--fs-md); color: var(--fume-700); }
+  summary::-webkit-details-marker { display: none; }
+  summary :global(svg) { flex: none; transition: transform .35s var(--ease); color: var(--green); }
+  details[open] summary :global(svg) { transform: rotate(45deg); }
+  details p { color: var(--fume-500); padding-bottom: 1.2rem; margin: 0; animation: open .4s var(--ease-out); }
+  @keyframes open { from { opacity: 0; transform: translateY(-6px); } }
+  .faq__cta { display: flex; gap: .8rem; justify-content: center; flex-wrap: wrap; margin-top: 3rem; }
+</style>

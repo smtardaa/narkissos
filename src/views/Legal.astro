@@ -1,0 +1,138 @@
+---
+/**
+ * Yasal metinler: KVKK aydınlatma metni, çerez politikası, mesafeli satış sözleşmesi.
+ * ⚠ Bunlar şablon taslaklardır. Yayına almadan önce [köşeli parantez] içindeki bilgileri
+ * doldurun ve bir hukukçuya kontrol ettirin.
+ */
+import Base from '../layouts/Base.astro';
+import { route, type Lang } from '../lib/i18n';
+interface Props { lang: Lang; doc: 'kvkk' | 'cookies' | 'distance' }
+const { lang, doc } = Astro.props;
+const tr = lang === 'tr';
+const C = {
+  unvan: '[ŞİRKET / ŞAHIS UNVANI]',
+  adres: '[AÇIK ADRES]',
+  vkn: '[VERGİ DAİRESİ / NO]',
+  mail: '[E-POSTA ADRESİ]',
+  tel: '+90 543 884 06 26',
+  mersis: '[MERSİS NO – varsa]',
+};
+const titles = {
+  kvkk: tr ? 'KVKK Aydınlatma Metni' : 'Privacy Notice',
+  cookies: tr ? 'Çerez Politikası' : 'Cookie Policy',
+  distance: tr ? 'Mesafeli Satış Sözleşmesi' : 'Distance Sales Agreement',
+};
+const updated = '06.12.2026';
+---
+<Base lang={lang} title={titles[doc]}>
+  <header class="page-hero container">
+    <h1>{titles[doc]}</h1>
+    <p>{tr ? 'Son güncelleme' : 'Last updated'}: {updated}</p>
+  </header>
+  <article class="container prose">
+    <p class="note">{tr
+      ? 'Bu metin bir şablondur. Yayına almadan önce köşeli parantez içindeki bilgileri doldurun ve bir hukuk danışmanına kontrol ettirin.'
+      : 'This text is a template. Fill in the bracketed details and have it reviewed by a legal adviser before going live.'}</p>
+
+    {doc === 'kvkk' && (tr ? (
+      <>
+        <p>6698 sayılı Kişisel Verilerin Korunması Kanunu (“KVKK”) uyarınca, veri sorumlusu sıfatıyla {C.unvan} (“Narkissos”) olarak kişisel verilerinizi aşağıda açıklanan kapsamda işlemekteyiz.</p>
+        <h2>1. Veri sorumlusu</h2>
+        <p>{C.unvan} · {C.adres} · {C.mail} · {C.tel}</p>
+        <h2>2. İşlenen kişisel veriler</h2>
+        <ul>
+          <li><strong>Kimlik ve iletişim:</strong> ad soyad, e-posta, telefon numarası, teslimat adresi.</li>
+          <li><strong>Talep bilgileri:</strong> iletişim formu ve WhatsApp üzerinden ilettiğiniz mesajlar, ilgilendiğiniz ürünler, kişiselleştirme bilgileri (ör. kapağa basılacak isim).</li>
+          <li><strong>İşlem güvenliği:</strong> IP adresi, tarayıcı bilgisi, form gönderim zamanı.</li>
+          <li><strong>Pazarlama/analitik (onayınızla):</strong> Google Analytics aracılığıyla toplanan anonimleştirilmiş ziyaret istatistikleri.</li>
+        </ul>
+        <h2>3. İşleme amaçları</h2>
+        <ul>
+          <li>Taleplerinize yanıt vermek, sipariş sürecini yürütmek ve ürünleri teslim etmek,</li>
+          <li>Kişiselleştirilmiş ürünleri hazırlamak,</li>
+          <li>Mesafeli satış ve tüketici mevzuatından doğan yükümlülükleri yerine getirmek,</li>
+          <li>Sitenin güvenliğini sağlamak ve (onay vermeniz hâlinde) site kullanımını analiz etmek.</li>
+        </ul>
+        <h2>4. Hukuki sebepler</h2>
+        <p>Kişisel verileriniz KVKK m.5/2 kapsamında; bir sözleşmenin kurulması veya ifasıyla doğrudan ilgili olması, veri sorumlusunun hukuki yükümlülüğünü yerine getirmesi ve meşru menfaat hukuki sebeplerine; analitik çerezler bakımından ise m.5/1 uyarınca açık rızanıza dayanılarak işlenir.</p>
+        <h2>5. Aktarım</h2>
+        <p>Verileriniz; kargo firmaları, barındırma (hosting) hizmeti sağlayıcısı, ödeme/satış platformları (ör. Shopier, Etsy) ve yetkili kamu kurumlarıyla, yalnızca yukarıdaki amaçlarla sınırlı olarak paylaşılabilir. WhatsApp ve Google Analytics hizmetlerinin kullanımı, verilerin yurt dışına aktarılmasını içerebilir; bu aktarım KVKK m.9 kapsamında gerçekleştirilir.</p>
+        <h2>6. Toplama yöntemi</h2>
+        <p>Veriler; internet sitesindeki formlar, WhatsApp/Instagram mesajları ve çerezler aracılığıyla elektronik ortamda toplanır.</p>
+        <h2>7. Haklarınız</h2>
+        <p>KVKK m.11 uyarınca; verilerinizin işlenip işlenmediğini öğrenme, bilgi talep etme, düzeltilmesini veya silinmesini isteme, aktarıldığı üçüncü kişileri bilme, itiraz etme ve zararın giderilmesini talep etme haklarına sahipsiniz. Başvurularınızı {C.mail} adresine iletebilirsiniz.</p>
+      </>
+    ) : (
+      <>
+        <p>Under Turkish Personal Data Protection Law No. 6698 (“KVKK”), {C.unvan} (“Narkissos”), as data controller, processes your personal data as described below.</p>
+        <h2>1. Data controller</h2><p>{C.unvan} · {C.adres} · {C.mail} · {C.tel}</p>
+        <h2>2. Data we process</h2>
+        <ul><li>Identity and contact: name, email, phone, delivery address.</li><li>Request details: messages sent via the contact form or WhatsApp, products of interest, personalisation details.</li><li>Security: IP address, browser information, submission time.</li><li>Analytics (with consent): anonymised visit statistics via Google Analytics.</li></ul>
+        <h2>3. Purposes</h2><p>To answer your requests, process and deliver orders, prepare personalised items, comply with consumer law and keep the site secure; and, with your consent, to analyse site usage.</p>
+        <h2>4. Transfers</h2><p>Data may be shared with shipping companies, our hosting provider, sales platforms (e.g. Shopier, Etsy) and authorities, only for these purposes. Using WhatsApp and Google Analytics may involve transfers abroad.</p>
+        <h2>5. Your rights</h2><p>Under Article 11 of KVKK you may request information about, correction or deletion of your data, and object to its processing. Contact us at {C.mail}.</p>
+      </>
+    ))}
+
+    {doc === 'cookies' && (tr ? (
+      <>
+        <p>Bu politika, {C.unvan} tarafından işletilen Narkissos internet sitesinde kullanılan çerezleri ve benzeri teknolojileri açıklar.</p>
+        <h2>Çerez nedir?</h2>
+        <p>Çerezler, ziyaret ettiğiniz siteler tarafından tarayıcınıza kaydedilen küçük metin dosyalarıdır. Benzer amaçla tarayıcının yerel depolama alanı (localStorage) da kullanılabilir.</p>
+        <h2>Kullandığımız çerezler</h2>
+        <h3>Zorunlu (her zaman açık)</h3>
+        <ul>
+          <li><strong>nk-consent</strong> – çerez tercihinizi hatırlar (localStorage, süresiz).</li>
+          <li><strong>nk-favs</strong> – favori listenizi yalnızca sizin tarayıcınızda saklar (localStorage).</li>
+          <li><strong>nk-cur</strong> – seçtiğiniz para birimini (TL/USD) hatırlar (localStorage).</li>
+          <li><strong>nk_admin</strong> – yalnızca yönetim paneline giriş yapan yöneticiler için oturum çerezi.</li>
+        </ul>
+        <h3>Analitik (onayınızla)</h3>
+        <ul><li><strong>_ga, _ga_*</strong> – Google Analytics; siteyi nasıl kullandığınızı anonim olarak ölçer (2 yıla kadar).</li></ul>
+        <h2>Tercihlerinizi yönetme</h2>
+        <p>Çerez tercihlerinizi dilediğiniz zaman sayfanın altındaki <strong>“Çerez tercihleri”</strong> bağlantısından değiştirebilir veya tarayıcı ayarlarınızdan çerezleri silebilirsiniz. Ayrıntılar için <a href={route('kvkk', lang)}>KVKK Aydınlatma Metni</a>’ni inceleyin.</p>
+      </>
+    ) : (
+      <>
+        <p>This policy explains the cookies and similar technologies used on the Narkissos website.</p>
+        <h2>Necessary (always on)</h2>
+        <ul><li><strong>nk-consent</strong> – remembers your cookie choice.</li><li><strong>nk-favs</strong> – stores your favourites in your browser only.</li><li><strong>nk-cur</strong> – remembers your currency (TRY/USD).</li><li><strong>nk_admin</strong> – session cookie for site administrators only.</li></ul>
+        <h2>Analytics (with consent)</h2>
+        <ul><li><strong>_ga, _ga_*</strong> – Google Analytics, anonymous usage measurement (up to 2 years).</li></ul>
+        <h2>Managing preferences</h2><p>Change your choice anytime via “Cookie preferences” in the footer. See also our <a href={route('kvkk', lang)}>Privacy Notice</a>.</p>
+      </>
+    ))}
+
+    {doc === 'distance' && (tr ? (
+      <>
+        <h2>Madde 1 – Taraflar</h2>
+        <p><strong>Satıcı:</strong> {C.unvan} · Adres: {C.adres} · Vergi: {C.vkn} · MERSİS: {C.mersis} · E-posta: {C.mail} · Tel: {C.tel}</p>
+        <p><strong>Alıcı:</strong> Sipariş sırasında adı, adresi ve iletişim bilgileri alınan kişi.</p>
+        <h2>Madde 2 – Konu</h2>
+        <p>İşbu sözleşmenin konusu, Alıcı’nın Satıcı’ya ait internet sitesi ve/veya WhatsApp, Instagram gibi uzaktan iletişim araçları üzerinden siparişini verdiği ürünün satışı ve teslimine ilişkin olarak 6502 sayılı Tüketicinin Korunması Hakkında Kanun ve Mesafeli Sözleşmeler Yönetmeliği hükümleri gereğince tarafların hak ve yükümlülüklerinin belirlenmesidir.</p>
+        <h2>Madde 3 – Ürün ve ödeme bilgileri</h2>
+        <p>Ürünün cinsi, adedi, rengi, boyutu, kişiselleştirme bilgisi, KDV dahil satış bedeli, ödeme şekli ve teslimat bilgileri sipariş onayında Alıcı’ya yazılı olarak (e-posta/WhatsApp) iletilir ve bu sözleşmenin ayrılmaz parçasıdır.</p>
+        <h2>Madde 4 – Teslimat</h2>
+        <p>Ürün, sipariş onayından itibaren yasal 30 günlük süreyi aşmamak kaydıyla, kişiselleştirilmemiş ürünlerde 1–3 iş günü, kişiselleştirilmiş ürünlerde 5–7 iş günü içinde kargoya teslim edilir. Kargo ücreti sipariş onayında belirtilir.</p>
+        <h2>Madde 5 – Cayma hakkı</h2>
+        <p>Alıcı, ürünü teslim aldığı tarihten itibaren 14 gün içinde herhangi bir gerekçe göstermeksizin cayma hakkına sahiptir. Cayma bildirimi {C.mail} adresine veya WhatsApp hattına yazılı olarak yapılır. Cayma hâlinde ürün bedeli, bildirimden itibaren 14 gün içinde iade edilir.</p>
+        <h2>Madde 6 – Cayma hakkının istisnaları</h2>
+        <p>Mesafeli Sözleşmeler Yönetmeliği m.15 uyarınca, <strong>Alıcı’nın istekleri doğrultusunda kişiselleştirilen</strong> (ör. isim/harf baskılı) ürünlerde cayma hakkı kullanılamaz.</p>
+        <h2>Madde 7 – Ayıplı ürün</h2>
+        <p>Teslim edilen üründe üretim kaynaklı bir ayıp bulunması hâlinde Alıcı, 6502 sayılı Kanun’un 11. maddesinde düzenlenen seçimlik haklarını kullanabilir.</p>
+        <h2>Madde 8 – Uyuşmazlık</h2>
+        <p>Uyuşmazlıklarda, Ticaret Bakanlığınca ilan edilen parasal sınırlar dahilinde Alıcı’nın yerleşim yerindeki Tüketici Hakem Heyetleri ve Tüketici Mahkemeleri yetkilidir.</p>
+        <h2>Madde 9 – Yürürlük</h2>
+        <p>Alıcı, siparişini onaylamakla işbu sözleşmenin tüm koşullarını kabul etmiş sayılır.</p>
+      </>
+    ) : (
+      <>
+        <h2>1. Parties</h2><p><strong>Seller:</strong> {C.unvan} · {C.adres} · {C.mail} · {C.tel}. <strong>Buyer:</strong> the person whose details are taken when ordering.</p>
+        <h2>2. Subject</h2><p>The sale and delivery of products ordered via the website or remote channels (WhatsApp, Instagram), under Turkish Consumer Protection Law No. 6502 and the Distance Contracts Regulation.</p>
+        <h2>3. Delivery</h2><p>Standard items ship within 1–3 business days, personalised items within 5–7 business days, never exceeding 30 days.</p>
+        <h2>4. Right of withdrawal</h2><p>You may withdraw within 14 days of delivery without giving a reason. <strong>Personalised items</strong> (e.g. with embossed names/letters) are excluded.</p>
+        <h2>5. Disputes</h2><p>Consumer Arbitration Committees and Consumer Courts at the buyer’s place of residence have jurisdiction. The Turkish version of this agreement prevails.</p>
+      </>
+    ))}
+  </article>
+</Base>

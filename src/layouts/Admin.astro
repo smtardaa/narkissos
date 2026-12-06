@@ -1,0 +1,69 @@
+---
+import '../styles/global.css';
+import Logo from '../components/Logo.astro';
+import { usingMysql } from '../lib/db';
+interface Props { title: string; bare?: boolean }
+const { title, bare = false } = Astro.props;
+const path = Astro.url.pathname;
+const nav = [
+  { href: '/admin', label: 'Ürünler' },
+  { href: '/admin/urun/yeni', label: '+ Yeni ürün' },
+  { href: '/admin/mesajlar', label: 'Mesajlar' },
+];
+---
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{title} · Narkissos Admin</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&display=swap" />
+  </head>
+  <body class="admin">
+    {!bare && (
+      <header class="a-head">
+        <a href="/admin" class="a-logo"><Logo size="sm" /><span>Yönetim</span></a>
+        <nav>{nav.map((n) => <a href={n.href} aria-current={path === n.href ? 'page' : undefined}>{n.label}</a>)}</nav>
+        <div class="a-right">
+          <span class:list={['db', { mysql: usingMysql() }]} title="Veri kaynağı">{usingMysql() ? 'MySQL' : 'Yerel JSON'}</span>
+          <a href="/" target="_blank">Siteyi gör ↗</a>
+          <form method="post" action="/admin/cikis"><button type="submit">Çıkış</button></form>
+        </div>
+      </header>
+    )}
+    <main class="a-main"><slot /></main>
+  </body>
+</html>
+<style is:global>
+  body.admin { background: #f4f5f3; font-family: 'Jost', system-ui, sans-serif; }
+  .a-head { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; padding: .8rem 1.5rem; background: #fff; border-bottom: 1px solid var(--line); }
+  .a-logo { display: flex; align-items: center; gap: .8rem; }
+  .a-logo span { font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--fume-500); }
+  .a-head nav { display: flex; gap: 1.2rem; font-size: var(--fs-sm); }
+  .a-head nav a[aria-current] { color: var(--green); font-weight: 500; }
+  .a-right { margin-left: auto; display: flex; align-items: center; gap: 1rem; font-size: var(--fs-sm); }
+  .a-right button { color: var(--danger); }
+  .db { font-size: 11px; padding: .2rem .6rem; border-radius: 99px; background: #fbeed3; color: #7a5a12; }
+  .db.mysql { background: var(--green-50); color: var(--green); }
+  .a-main { max-width: 1240px; margin: 0 auto; padding: 1.5rem; }
+  .a-card { background: #fff; border: 1px solid var(--line); padding: 1.5rem; margin-bottom: 1.2rem; }
+  .a-card h2 { font-size: var(--fs-md); font-weight: 500; margin-bottom: 1rem; }
+  .a-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.2rem; }
+  .a-title h1 { font-size: var(--fs-xl); margin: 0; }
+  .a-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); background: #fff; }
+  .a-table th, .a-table td { text-align: left; padding: .65rem .8rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  .a-table th { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--fume-500); font-weight: 500; background: #fafaf8; }
+  .a-table tr:hover td { background: #fbfbf9; }
+  .a-thumb { width: 48px; height: 56px; background: var(--paper); position: relative; }
+  .a-thumb svg, .a-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .a-grid { display: grid; gap: 0 1rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .a-flash { padding: .9rem 1.1rem; margin-bottom: 1rem; background: var(--green-50); color: var(--green); border-left: 3px solid var(--green); }
+  .a-flash.err { background: #f8e5e2; color: var(--danger); border-color: var(--danger); }
+  .a-pill { display: inline-block; font-size: 11px; padding: .15rem .55rem; border-radius: 99px; background: var(--mist); }
+  .a-pill.off { background: #f8e5e2; color: var(--danger); }
+  .a-tabs { display: flex; flex-wrap: wrap; gap: .4rem; }
+  .btn-sm { min-height: 38px; padding: .4rem 1rem; font-size: 12px; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); }
+</style>

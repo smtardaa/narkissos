@@ -1,0 +1,38 @@
+---
+/** "Satın almak için iletişime geç" penceresi: Instagram DM + iletişim formu. */
+import Icon from './Icon.astro';
+import ContactForm from './ContactForm.astro';
+import { t, type Lang } from '../lib/i18n';
+import { INSTAGRAM } from '../lib/shop';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const _ = t(lang);
+const ig = INSTAGRAM();
+---
+<dialog class="modal" id="contact-dialog" aria-labelledby="contact-dialog-title" data-contact-dialog>
+  <div class="modal__inner">
+    <button class="icon-btn modal__close" type="button" aria-label={_('close')} data-dialog-close><Icon name="close" /></button>
+    <span class="eyebrow">Narkissos</span>
+    <h2 id="contact-dialog-title">{_('contactModalTitle')}</h2>
+    <p class="muted">{_('contactModalText')}</p>
+    <p class="modal__product" data-contact-label></p>
+    {ig
+      ? <a class="btn btn--ghost btn--block" href={ig} target="_blank" rel="noopener"><Icon name="instagram" />{_('instagramDm')}</a>
+      : <button class="btn btn--ghost btn--block" type="button" disabled><Icon name="instagram" />{_('instagramDmSoon')}</button>}
+    <div class="or"><span>{_('orFillForm')}</span></div>
+    <ContactForm lang={lang} id="dlg" />
+  </div>
+</dialog>
+<style>
+  .modal { width: min(94vw, 620px); max-height: 92dvh; padding: 0; border: 0; background: #fff; color: var(--fume); box-shadow: var(--shadow); }
+  .modal::backdrop { background: rgba(20, 30, 25, .42); backdrop-filter: blur(3px); }
+  .modal[open] { animation: pop .45s var(--ease-out); }
+  @keyframes pop { from { opacity: 0; transform: translateY(16px) scale(.98); } }
+  .modal__inner { position: relative; padding: clamp(1.5rem, 1rem + 2vw, 2.6rem); }
+  .modal__close { position: absolute; top: .8rem; right: .8rem; }
+  h2 { font-size: var(--fs-xl); margin-bottom: .3rem; }
+  .modal__product { font-family: var(--font-accent); font-style: italic; font-size: 1.15rem; color: var(--green); margin: 0 0 1.2rem; }
+  .modal__product:empty { display: none; }
+  .or { display: flex; align-items: center; gap: 1rem; margin: 1.5rem 0; font-size: var(--fs-xs); letter-spacing: .2em; text-transform: uppercase; color: var(--fume-500); }
+  .or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+</style>
