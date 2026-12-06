@@ -6,7 +6,7 @@ import Price from '../components/Price.astro';
 import FavButton from '../components/FavButton.astro';
 import Icon from '../components/Icon.astro';
 import { getProducts, type Product } from '../lib/db';
-import { route, productUrl, t, type Lang } from '../lib/i18n';
+import { route, productUrl, withBase, t, type Lang } from '../lib/i18n';
 import {
   pName, pDesc, usdOf, fmtTRY, fmtUSD, collectionLabel, seasonLabel, materialLabel, typeLabel, themeLabel,
   bookletLabel, stockLabel, sizeCm, categoryLabel, matchingCharms, matchingCovers, waLink,
@@ -63,7 +63,7 @@ const availability = {
   in_stock: 'https://schema.org/InStock', low_stock: 'https://schema.org/LimitedAvailability',
   preorder: 'https://schema.org/PreOrder', out_of_stock: 'https://schema.org/OutOfStock',
 }[p.stock];
-const ogImage = photos[0] || '/og-default.png';
+const ogImage = photos[0] || undefined;
 const ld = [
   {
     '@context': 'https://schema.org',
@@ -71,7 +71,7 @@ const ld = [
     name,
     description: desc,
     sku: p.slug,
-    image: [new URL(ogImage, Astro.site).href],
+    image: [new URL(ogImage || withBase('/og-default.png'), Astro.site).href],
     brand: { '@type': 'Brand', name: 'Narkissos' },
     category: categoryLabel(p.category, lang, true),
     material: materialLabel(p.material, lang),

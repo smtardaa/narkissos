@@ -4,7 +4,6 @@ import Logo from '../components/Logo.astro';
 import { route, t, langFromPath } from '../lib/i18n';
 const lang = langFromPath(Astro.url.pathname);
 const _ = t(lang);
-Astro.response.status = 404;
 ---
 <Base lang={lang} title="404" noindex>
   <section class="nf container">

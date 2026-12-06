@@ -1,22 +1,18 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
-import node from '@astrojs/node';
 
-// SITE_URL: alan adı alındığında .env içine yazın (ör. https://narkissos.com)
+/**
+ * Statik site: GitHub Actions ile derlenip GitHub Pages'te yayınlanır.
+ *  SITE_URL  → sitenin kök adresi   (ör. https://smtardaa.github.io  veya  https://narkissos.com)
+ *  BASE_PATH → alt klasör           (ör. /narkissos ; kendi alan adınızda boş bırakın)
+ * GitHub Actions bu iki değeri otomatik doldurur (.github/workflows/deploy.yml).
+ */
 try { process.loadEnvFile?.('.env'); } catch { /* .env yoksa ortam değişkenleri */ }
-const site = process.env.SITE_URL || 'https://narkissos.com';
-
-// Sunucu bir proxy arkasında çalışırken (Hostinger) gelen alan adına güvenilmesi için.
-// Yoksa form gönderimleri "Cross-site POST" hatası alır. Ek alan adları: ALLOWED_HOSTS=a.com,b.hostingersite.com
-const siteHost = new URL(site).hostname.replace(/^www\./, '');
-const extraHosts = (process.env.ALLOWED_HOSTS || '').split(',').map((h) => h.trim()).filter(Boolean);
-const allowedDomains = [siteHost, `www.${siteHost}`, 'localhost', '127.0.0.1', ...extraHosts].map((hostname) => ({ hostname }));
 
 export default defineConfig({
-  site,
-  security: { checkOrigin: true, allowedDomains },
-  output: 'server',
-  adapter: node({ mode: 'standalone', bodySizeLimit: 20 * 1024 * 1024 }),
+  site: process.env.SITE_URL || 'https://narkissos.com',
+  base: process.env.BASE_PATH || '/',
+  output: 'static',
   trailingSlash: 'ignore',
   compressHTML: true,
   prefetch: { prefetchAll: false, defaultStrategy: 'hover' },

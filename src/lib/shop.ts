@@ -66,6 +66,7 @@ export function toClient(p: Product, lang: Lang) {
     try: p.price_try,
     usd: usdOf(p),
     image: p.images[0] || null,
+    photos: p.colors.map((_, i) => colorPhoto(p, i) || null),
     stock: p.stock,
     season: p.season,
     theme: p.theme,
@@ -76,3 +77,10 @@ export function toClient(p: Product, lang: Lang) {
   };
 }
 export type ClientProduct = ReturnType<typeof toClient>;
+
+/** Ürünün belirli bir renge ait fotoğrafı (fotoğraflar renk sırasıyla yüklendiyse), yoksa ilk fotoğraf. */
+export function colorPhoto(p: Pick<Product, 'images' | 'colors' | 'category'>, colorIndex = 0): string | undefined {
+  if (!p.images.length) return undefined;
+  const matched = p.category !== 'charm' && p.colors.length > 1 && p.images.length >= p.colors.length;
+  return matched ? p.images[colorIndex] ?? p.images[0] : p.images[0];
+}

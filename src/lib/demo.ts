@@ -2,11 +2,11 @@
  * YALNIZCA YEREL DEMO fotoğrafları (bkz. scripts/demo-photos.mjs).
  * Koşullar: geliştirme modu (npm run dev) + DEMO_PHOTOS=1 + demo-photos/manifest.json.
  * Üretim derlemesinde import.meta.env.DEV false olduğu için bu kod hiçbir şey yapmaz.
- * Admin panel bu fonksiyonu kullanmaz; demo görseller veritabanına asla yazılmaz.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Product } from './db';
+import { withBase } from './i18n';
 
 interface Manifest { colors: Record<string, string>; sizeExtra: Record<string, string>; charms: string[] }
 
@@ -21,6 +21,8 @@ function manifest(): Manifest | null {
   return cache;
 }
 
+export const demoFiles = () => (demoActive() ? fs.readdirSync(path.resolve('demo-photos')).filter((f) => f.endsWith('.webp')) : []);
+
 export const demoActive = () => enabled() && !!manifest();
 
 /** Gerçek fotoğrafı olmayan ürünlere demo görselleri ekler (kopya döndürür). */
@@ -30,7 +32,7 @@ export function withDemoPhotos<T extends Product>(list: T[]): T[] {
   const charmOrder = list.filter((p) => p.category === 'charm').map((p) => p.id);
   return list.map((p) => {
     if (p.images.length) return p;
-    const u = (f?: string) => (f ? [`/demo-photos/${f}`] : []);
+    const u = (f?: string) => (f ? [withBase(`/demo-photos/${f}`)] : []);
     let images: string[] = [];
     if (p.category === 'charm') {
       const i = charmOrder.indexOf(p.id);

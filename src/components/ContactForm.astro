@@ -1,10 +1,13 @@
 ---
 import { route, t, type Lang } from '../lib/i18n';
+import { env, WHATSAPP } from '../lib/shop';
 interface Props { lang: Lang; product?: string; id?: string }
 const { lang, product = '', id = 'cf' } = Astro.props;
 const _ = t(lang);
+// Statik site: PUBLIC_FORM_ENDPOINT (ör. Formspree) girilmişse oraya gönderilir, yoksa mesaj WhatsApp'ta hazır açılır.
+const endpoint = env('PUBLIC_FORM_ENDPOINT');
 ---
-<form class="contact-form" data-contact-form novalidate>
+<form class="contact-form" data-contact-form novalidate data-endpoint={endpoint || undefined} data-wa={WHATSAPP()} data-wa-intro={_('waGeneral')} data-wa-done={_('formWa')}>
   <input type="hidden" name="lang" value={lang} />
   <div class="hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off" /></label></div>
   <div class="row">
@@ -17,7 +20,7 @@ const _ = t(lang);
   </div>
   <div class="field"><label for={`${id}-message`}>{_('formMessage')}</label><textarea class="textarea" id={`${id}-message`} name="message" required maxlength="3000"></textarea></div>
   <label class="check"><input type="checkbox" name="kvkk" required /> <span><a href={route('kvkk', lang)} target="_blank">{_('formKvkk')}</a></span></label>
-  <button class="btn btn--block" type="submit" data-label={_('formSend')} data-sending={_('formSending')} style="margin-top:1.2rem">{_('formSend')}</button>
+  <button class="btn btn--block" type="submit" data-label={endpoint ? _('formSend') : _('formSendWa')} data-sending={_('formSending')} style="margin-top:1.2rem">{endpoint ? _('formSend') : _('formSendWa')}</button>
   <p class="status" role="status" aria-live="polite" data-ok={_('formOk')} data-err={_('formErr')}></p>
 </form>
 <style>

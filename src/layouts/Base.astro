@@ -4,7 +4,7 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import CookieBanner from '../components/CookieBanner.astro';
 import ContactDialog from '../components/ContactDialog.astro';
-import { alternatePath, type Lang } from '../lib/i18n';
+import { alternatePath, withBase, type Lang } from '../lib/i18n';
 import { env } from '../lib/shop';
 
 interface Props {
@@ -17,7 +17,7 @@ interface Props {
   jsonld?: object | object[];
   bodyClass?: string;
 }
-const { lang, title, description, image = '/og-default.png', type = 'website', noindex = false, jsonld, bodyClass } = Astro.props;
+const { lang, title, description, image, type = 'website', noindex = false, jsonld, bodyClass } = Astro.props;
 
 const site = Astro.site!;
 const path = Astro.url.pathname;
@@ -28,7 +28,7 @@ const fullTitle = title.includes('Narkissos') ? title : `${title} | Narkissos`;
 const desc = description || (lang === 'tr'
   ? 'Narkissos: mevsimlerin renkleriyle elde dikilen hakiki deri ajanda kılıfları ve charm’lar. A5, A6 ve Pocket boyutlarında, isim baskılı.'
   : 'Narkissos: genuine leather planner covers hand-stitched in seasonal colours, and charms to make them yours. A5, A6 and Pocket sizes, personalised.');
-const ogImage = new URL(image, site).href;
+const ogImage = new URL(image || withBase('/og-default.png'), site).href;
 const gaId = env('PUBLIC_GA_ID');
 
 const orgLd = {
@@ -36,7 +36,7 @@ const orgLd = {
   '@type': 'Organization',
   name: 'Narkissos',
   url: site.href,
-  logo: new URL('/favicon.svg', site).href,
+  logo: new URL(withBase('/favicon.svg'), site).href,
   contactPoint: { '@type': 'ContactPoint', telephone: '+90-543-884-0626', contactType: 'customer service', availableLanguage: ['Turkish', 'English'] },
 };
 const ld = [orgLd, ...(Array.isArray(jsonld) ? jsonld : jsonld ? [jsonld] : [])];
@@ -54,7 +54,7 @@ const ld = [orgLd, ...(Array.isArray(jsonld) ? jsonld : jsonld ? [jsonld] : [])]
     <link rel="alternate" hreflang="x-default" href={altTr} />
     {noindex && <meta name="robots" content="noindex, nofollow" />}
     <meta name="theme-color" content="#ffffff" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href={withBase('/favicon.svg')} type="image/svg+xml" />
 
     <meta property="og:type" content={type === 'product' ? 'product' : 'website'} />
     <meta property="og:site_name" content="Narkissos" />

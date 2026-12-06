@@ -3,7 +3,7 @@
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import { getProducts } from '../lib/db';
-import { route, t, L, type Lang } from '../lib/i18n';
+import { route, t, L, withBase, type Lang } from '../lib/i18n';
 import { toClient, WHATSAPP, pName } from '../lib/shop';
 import { SEASONS, SIZES, THEMES } from '../data/catalog.mjs';
 
@@ -82,7 +82,7 @@ const seasonKeys = Object.keys(SEASONS);
         <div class="charm-pick" data-charm-pick>
           {charms.map((c) => (
             <button type="button" class="cp" data-charm={c.slug} data-theme={c.theme} aria-pressed="false">
-              <span class="cp__art"><img src={`/art/${c.slug}-0.svg`} alt="" loading="lazy" decoding="async" width="400" height="480" /></span>
+              <span class="cp__art"><img src={c.images[0] || withBase(`/art/${c.slug}-0.svg`)} alt="" loading="lazy" decoding="async" width="400" height="480" /></span>
               <span class="cp__name">{pName(c, lang)}</span>
               <span class="cp__check" aria-hidden="true"><Icon name="check" size={14} /></span>
             </button>
@@ -116,6 +116,11 @@ const seasonKeys = Object.keys(SEASONS);
   .stage__inner { position: sticky; top: calc(var(--header-h) + .5rem); background: radial-gradient(120% 80% at 50% 100%, var(--mist), var(--paper) 60%); aspect-ratio: 1 / 1.05; overflow: hidden; display: grid; place-items: center; }
   .stage__art { width: 92%; height: 92%; display: grid; place-items: center; transition: opacity .3s; }
   .stage__art :global(svg) { width: 100%; height: 100%; overflow: visible; }
+  .stage__art :global(.pv) { position: relative; margin: 0; width: 100%; height: 100%; display: grid; place-items: center; }
+  .stage__art :global(.pv__cover) { max-width: 82%; max-height: 100%; object-fit: contain; mix-blend-mode: multiply; }
+  .stage__art :global(.pv__name) { position: absolute; top: 12%; left: 50%; transform: translateX(-50%); font-family: var(--font-accent); font-style: italic; font-size: clamp(1.2rem, 1rem + 1vw, 1.8rem); color: var(--green); pointer-events: none; }
+  .stage__art :global(.pv__charms) { position: absolute; right: 2%; bottom: 4%; display: flex; gap: .5rem; }
+  .stage__art :global(.pv__charms img) { width: clamp(64px, 18%, 120px); aspect-ratio: 5 / 6; object-fit: contain; background: #fff; border: 1px solid var(--line); box-shadow: 0 10px 24px rgba(0,0,0,.12); animation: sway 3s ease-in-out infinite; transform-origin: 50% 0; }
   .stage__ring { position: absolute; left: 50%; top: 80%; width: 70%; height: 60px; border: 1px solid var(--green); border-radius: 50%; opacity: 0; transform: translate(-50%, -50%); pointer-events: none; }
   .stage__ring.go { animation: ripple 1.4s var(--ease-out); }
   .stage__caption { position: absolute; left: 0; right: 0; bottom: .8rem; text-align: center; font-size: var(--fs-xs); letter-spacing: .18em; text-transform: uppercase; color: var(--fume-500); margin: 0; }
@@ -181,7 +186,7 @@ const seasonKeys = Object.keys(SEASONS);
 
 <script>
   import { comboArt } from '../lib/art';
-  type CP = { slug: string; name: string; url: string; size: string | null; season: string | null; colors: { key: string; name: string; hex: string }[]; try: number; usd: number; theme: string | null; charm_type: string | null; icon: string | null; material: string; category: 'kilif' | 'charm' | 'set' };
+  type CP = { slug: string; name: string; url: string; size: string | null; season: string | null; colors: { key: string; name: string; hex: string }[]; image: string | null; photos: (string | null)[]; try: number; usd: number; theme: string | null; charm_type: string | null; icon: string | null; material: string; category: 'kilif' | 'charm' | 'set' };
   const D = JSON.parse(document.getElementById('build-data')!.textContent!) as {
     covers: CP[]; charms: CP[]; seasons: Record<string, { name: string; collection: string }>; wa: string; lang: string; i18n: Record<string, string>;
   };
@@ -218,7 +223,14 @@ const seasonKeys = Object.keys(SEASONS);
     const cv = cover();
     const col = color();
     const chosen = state.charms.map((s) => D.charms.find((c) => c.slug === s)!).filter(Boolean);
-    $('[data-preview]').innerHTML = comboArt({
+    const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
+    const coverPhoto = cv.photos[cv.colors.indexOf(col)] || null;
+    // Gerçek fotoğraf varsa: kılıf fotoğrafı + seçilen charm fotoğrafları; yoksa çizim
+    $('[data-preview]').innerHTML = coverPhoto ? `<figure class="pv">
+        <img class="pv__cover" src="${coverPhoto}" alt="${esc(`${D.i18n.preview}: ${cv.name}, ${col.name}`)}">
+        ${state.name ? `<span class="pv__name">${esc(state.name)}</span>` : ''}
+        <div class="pv__charms">${chosen.map((c) => c.image ? `<img src="${c.image}" alt="${esc(c.name)}">` : '').join('')}</div>
+      </figure>` : comboArt({
       uid: `cb${uidN++}`, color: col.hex, size: state.size, text: state.name,
       charms: chosen.map((c) => ({ category: 'charm', charm_type: c.charm_type, icon: c.icon, material: c.material, colors: c.colors })),
       letters: chosen.map((c) => state.letters[c.slug] || 'A'),

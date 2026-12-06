@@ -1,8 +1,9 @@
 ---
+import type { GetStaticPaths } from 'astro';
 import ProductDetail from '../../../views/ProductDetail.astro';
-import { getProduct } from '../../../lib/db';
-const product = await getProduct(Astro.params.slug ?? '');
-if (!product || !product.published) return Astro.rewrite('/404');
-Astro.response.headers.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=600');
+import { getProducts, type Product } from '../../../lib/db';
+
+export const getStaticPaths = (async () => (await getProducts()).map((product) => ({ params: { slug: product.slug }, props: { product } }))) satisfies GetStaticPaths;
+const { product } = Astro.props as { product: Product };
 ---
 <ProductDetail lang="en" product={product} />

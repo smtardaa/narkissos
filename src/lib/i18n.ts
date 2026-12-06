@@ -21,23 +21,28 @@ export const ROUTES = {
 } as const;
 export type RouteKey = keyof typeof ROUTES;
 
-export const route = (key: RouteKey, lang: Lang) => ROUTES[key][lang];
-export const productUrl = (slug: string, lang: Lang) => `${ROUTES.product[lang]}/${slug}`;
+/** Site bir alt klasörde yayınlanıyorsa (GitHub Pages: /narkissos) tüm yerel yolların başına eklenir. */
+const BASE = (import.meta.env.BASE_URL || '/').replace(/\/+$/, '');
+export const withBase = (p: string) => (/^(https?:|mailto:|tel:|#|data:)/.test(p) || (BASE && (p === BASE || p.startsWith(BASE + '/'))) ? p : BASE + (p.startsWith('/') ? p : '/' + p));
+export const stripBase = (p: string) => (BASE && (p === BASE || p.startsWith(BASE + '/')) ? p.slice(BASE.length) || '/' : p);
+
+export const route = (key: RouteKey, lang: Lang) => withBase(ROUTES[key][lang]);
+export const productUrl = (slug: string, lang: Lang) => withBase(`${ROUTES.product[lang]}/${slug}`);
 
 /** Bulunulan yolun diğer dildeki karşılığı (dil değiştirici için). */
 export function alternatePath(pathname: string, to: Lang): string {
-  const clean = pathname.replace(/\/+$/, '') || '/';
+  const clean = stripBase(pathname).replace(/\/+$/, '') || '/';
   for (const r of Object.values(ROUTES)) {
     for (const l of LANGS) {
       const base = r[l].replace(/\/+$/, '') || '/';
-      if (clean === base) return r[to];
-      if (base !== '/' && clean.startsWith(base + '/')) return r[to].replace(/\/+$/, '') + clean.slice(base.length);
+      if (clean === base) return withBase(r[to]);
+      if (base !== '/' && clean.startsWith(base + '/')) return withBase(r[to].replace(/\/+$/, '') + clean.slice(base.length));
     }
   }
-  return ROUTES.home[to];
+  return withBase(ROUTES.home[to]);
 }
 
-export const langFromPath = (pathname: string): Lang => (pathname === '/en' || pathname.startsWith('/en/') ? 'en' : 'tr');
+export const langFromPath = (pathname: string): Lang => { const p = stripBase(pathname); return p === '/en' || p.startsWith('/en/') ? 'en' : 'tr'; };
 
 /** Arayüz metinleri */
 const UI = {
@@ -73,7 +78,7 @@ const UI = {
     booklet: 'Kitapçık', includedCharm: 'Charm', includedCover: 'Kılıf',
     favTitle: 'Favorilerim', favEmpty: 'Henüz favori ürününüz yok. Beğendiğiniz ürünlerdeki kalbe dokunun.', favNote: 'Favorileriniz bu tarayıcıda saklanır.', favAskAll: 'Tüm favorileri WhatsApp’tan sor',
     searchTitle: 'Arama', searchResultsFor: 'için sonuçlar', searchEmpty: 'Sonuç bulunamadı. Farklı bir kelime deneyin.',
-    formName: 'Ad Soyad', formEmail: 'E-posta', formPhone: 'Telefon (isteğe bağlı)', formProduct: 'İlgilendiğiniz ürün', formMessage: 'Mesajınız', formSend: 'Gönder', formSending: 'Gönderiliyor…',
+    formName: 'Ad Soyad', formEmail: 'E-posta', formPhone: 'Telefon (isteğe bağlı)', formProduct: 'İlgilendiğiniz ürün', formMessage: 'Mesajınız', formSend: 'Gönder', formSendWa: 'WhatsApp ile gönder', formWa: 'Mesajınız WhatsApp’ta hazırlandı; göndermek için WhatsApp’taki gönder tuşuna dokunun.', formSending: 'Gönderiliyor…',
     formOk: 'Teşekkürler! Mesajınız bize ulaştı, en kısa sürede dönüş yapacağız.', formErr: 'Mesaj gönderilemedi. Lütfen tekrar deneyin veya WhatsApp’tan yazın.',
     formKvkk: 'Kişisel verilerimin, talebime yanıt verilmesi amacıyla işlenmesine ilişkin aydınlatma metnini okudum.',
     cookieText: 'Sitemizin çalışması için gerekli çerezleri kullanıyoruz. İzin verirseniz, ziyaret istatistikleri için Google Analytics çerezleri de kullanılır.',
@@ -120,7 +125,7 @@ const UI = {
     booklet: 'Booklet', includedCharm: 'Charm', includedCover: 'Cover',
     favTitle: 'My favourites', favEmpty: 'No favourites yet. Tap the heart on any product you love.', favNote: 'Your favourites are stored in this browser.', favAskAll: 'Ask about all favourites on WhatsApp',
     searchTitle: 'Search', searchResultsFor: 'results for', searchEmpty: 'No results. Try a different word.',
-    formName: 'Full name', formEmail: 'Email', formPhone: 'Phone (optional)', formProduct: 'Product of interest', formMessage: 'Your message', formSend: 'Send', formSending: 'Sending…',
+    formName: 'Full name', formEmail: 'Email', formPhone: 'Phone (optional)', formProduct: 'Product of interest', formMessage: 'Your message', formSend: 'Send', formSendWa: 'Send via WhatsApp', formWa: 'Your message is ready in WhatsApp; tap send there to deliver it.', formSending: 'Sending…',
     formOk: 'Thank you! Your message has reached us and we’ll get back to you shortly.', formErr: 'The message could not be sent. Please try again or write to us on WhatsApp.',
     formKvkk: 'I have read the privacy notice on processing my personal data to answer my request.',
     cookieText: 'We use cookies that are necessary for the site to work. With your consent, Google Analytics cookies are also used for visit statistics.',

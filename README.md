@@ -1,7 +1,7 @@
 # Narkissos – Ajanda Kılıfı & Charm Katalog Sitesi
 
 Hakiki deri ajanda kılıfları ve charm’lar için iki dilli (TR / EN) katalog sitesi.
-**Astro (SSR) + Node.js + MySQL**, ürünler yerleşik **admin paneli** üzerinden yönetilir.
+**Astro (statik)** ile üretilir, **GitHub Actions** ile derlenip **GitHub Pages**'te yayınlanır. Sunucu ve veritabanı gerekmez.
 Sipariş akışı: WhatsApp (ürün bilgisi mesaja otomatik eklenir) + “Satın almak için iletişime geç” (Instagram DM + form).
 İleride e-ticarete geçişe uygun kurgulanmıştır.
 
@@ -12,17 +12,17 @@ Sipariş akışı: WhatsApp (ürün bilgisi mesaja otomatik eklenir) + “Satın
 | Aşama | İçerik | Durum |
 |---|---|---|
 | 1. Tasarım sistemi | Renk tokenları (Beyaz %70 · Koyu yeşil %20 · Füme %10), tipografi, buton/chip/form bileşenleri, animasyonlar, logo (yazı + su yansıması) | ✅ |
-| 2. Ana sayfa | Hero (su dalgası, nergis, yüzen kılıf), mevsim koleksiyonları, öne çıkan kılıflar, charm vitrini, kombin CTA, yeni gelenler, setler (ikincil), mit/hikâye, Instagram akışı | ✅ |
+| 2. Ana sayfa | Hero (su dalgası, nergis, yüzen kılıf), mevsim koleksiyonları, öne çıkan kılıflar, charm vitrini, kombin CTA, yeni gelenler, setler (ikincil), Instagram akışı | ✅ |
 | 3. Listeler | Kılıflar / Charm’lar / Setler; boyut, mevsim, renk, malzeme, fiyat, tema, tür filtreleri + sıralama, URL’ye yazılan filtreler | ✅ |
 | 4. Ürün detayı | Galeri (renk başına görsel), renk & boyut seçimi, kişiselleştirme, WhatsApp + iletişim butonları, “Bu kılıfa yakışan charm’lar”, set içeriği, Product schema | ✅ |
 | 5. Ekstralar | Kendi Kombinini Oluştur (canlı önizleme), favoriler (tarayıcıda), arama, Hakkımızda, SSS, İletişim, KVKK / çerez / mesafeli satış, çerez onayı + Google Analytics, sitemap, robots, 404 | ✅ |
-| 6. Yönetim | Admin girişi, ürün ekle/düzenle/sil, fotoğraf yükleme (otomatik WebP), mesaj kutusu | ✅ |
+| 6. Yayın | GitHub Actions → GitHub Pages; ürünler `catalog.mjs`, fotoğraflar `public/urunler/` klasöründen | ✅ |
 | Sonra | Gerçek fotoğraflar, logo, slogan, Instagram/Etsy/Shopier linkleri, alan adı, yasal metinlerin doldurulması, e-ticaret (sepet/ödeme) | ⏳ |
 
 ### Kararlar
 - **Mevsim koleksiyonları** Narkissos mitinden adını alır: İlkbahar **Nergis**, Yaz **Yansıma**, Sonbahar **Eko**, Kış **Durgun Su**. Her biri 4 renk (bkz. `src/data/catalog.mjs`).
 - **Açılış ürünleri:** 12 kılıf (4 mevsim × A5/A6/Pocket), 20 charm (gök cisimleri, burçlar, mevsimler, harf), 4 set (Set-1 … Set-4).
-- **Ürün görselleri:** Louise Carmen fotoğrafları başka bir markanın telif hakkı korumalı görselleri olduğu için siteye konmadı. Bunun yerine her ürün için koda gömülü, markaya uygun **vektör çizimler** üretiliyor (doğru renk, boyut oranı, deri ip, charm). Admin panelden fotoğraf yüklediğiniz anda çizimin yerini fotoğraf alır.
+- **Ürün görselleri:** Gerçek fotoğraflar `public/urunler/{slug}/` klasöründen okunur ve sitenin her yerinde (kartlar, ürün sayfası, ana sayfa, Kombin önizlemesi) kullanılır. Fotoğrafı olmayan ürünlerde geçici olarak çizim görünür. Louise Carmen görselleri yalnızca yerel demo içindir (`DEMO_PHOTOS=1` + `npm run dev`); git'e girmez ve canlı derlemeye asla dahil edilmez.
 - **Yazı tipi:** “American Spirit” dosyası gelene kadar **Jost** (modern, geometrik) kullanılıyor; vurgu/başlık süslemelerinde **Cormorant Garamond** italik. Bkz. [Yazı tipini eklemek](#7-american-spirit-yazı-tipini-eklemek).
 - **Para birimi:** Fiyatlar TL ve USD olarak saklanır; ziyaretçi üst menüden TL ↔ USD geçer (tercih hatırlanır).
 - **Dil:** Türkçe kök dizinde (`/kiliflar`), İngilizce `/en/` altında (`/en/covers`). Her sayfada `hreflang` etiketleri var.
@@ -33,136 +33,112 @@ Sipariş akışı: WhatsApp (ürün bilgisi mesaja otomatik eklenir) + “Satın
 
 ```
 Narkissos/
-├─ astro.config.mjs          Astro ayarları (SSR, Node adaptörü, site adresi)
-├─ .env.example              Ortam değişkenleri şablonu → .env olarak kopyalayın
-├─ db/
-│  └─ schema.sql             MySQL tabloları (products, messages)
+├─ .github/workflows/deploy.yml   GitHub Actions: her push'ta derle → GitHub Pages'te yayınla
+├─ astro.config.mjs               Astro ayarları (statik çıktı, site adresi, alt klasör)
+├─ .env.example                   Yerel ayar şablonu → .env olarak kopyalayın
 ├─ scripts/
-│  ├─ db-setup.mjs           Tabloları kurar + açılış ürünlerini yükler
-│  ├─ hash-password.mjs      Admin şifresi karması üretir
-│  └─ og-image.mjs           Sosyal medya paylaşım görselini üretir
-├─ public/                   Statik dosyalar (favicon, og-default.png, fonts/)
-├─ uploads/                  Admin panelden yüklenen ürün fotoğrafları (git’e girmez)
-├─ data/db.json              Yerel geliştirme veritabanı (MySQL yokken otomatik oluşur)
+│  ├─ optimize-photos.mjs         Ürün fotoğraflarını 1200 px WebP'ye küçültür (npm run photos)
+│  ├─ og-image.mjs                Sosyal medya paylaşım görselini üretir
+│  └─ demo-photos.mjs             YALNIZCA YEREL DEMO görselleri (git'e girmez, yayına çıkmaz)
+├─ public/
+│  ├─ urunler/{ürün-slug}/        ← ÜRÜN FOTOĞRAFLARI BURAYA
+│  └─ favicon.svg, og-default.png, fonts/
 └─ src/
-   ├─ data/catalog.mjs       Mevsimler, renkler, boyutlar, temalar + açılış ürünleri (seed)
-   ├─ lib/
-   │  ├─ db.ts               Veri katmanı (MySQL ↔ yerel JSON, aynı arayüz)
-   │  ├─ i18n.ts             Dil yolları + tüm arayüz metinleri (TR/EN)
-   │  ├─ shop.ts             Fiyat, WhatsApp linki, öneri algoritmaları
-   │  ├─ art.ts              Ürün çizimleri (SVG) – sunucu ve tarayıcıda ortak
-   │  ├─ auth.ts             Admin oturumu (scrypt + imzalı çerez)
-   │  └─ admin-product.ts    Admin form doğrulama + fotoğraf kaydetme (WebP)
-   ├─ middleware.ts          /admin koruması + güvenlik başlıkları
-   ├─ styles/global.css      Tasarım sistemi (tokenlar, bileşenler, animasyonlar)
-   ├─ layouts/               Base.astro (site), Admin.astro (panel)
-   ├─ components/            Header, Footer, Logo, ProductCard, ProductArt, Price, FavButton,
-   │                         ContactForm, ContactDialog, CookieBanner, AdminProductForm, Icon
-   ├─ scripts/site.ts        Tarayıcı davranışları (favoriler, para birimi, menü, çerez, GA…)
-   ├─ views/                 Sayfa içerikleri (her biri TR ve EN için ortak)
-   │                         Home, Listing, ProductDetail, Build, Favorites, Search,
-   │                         About, Faq, Contact, Legal
-   └─ pages/                 URL’ler – ince sarmalayıcılar
-      ├─ index.astro, kiliflar, charmlar, setler, urun/[slug], kombin, favoriler, arama,
-      │  hakkimizda, sss, iletisim, kvkk, cerez-politikasi, mesafeli-satis-sozlesmesi, 404
-      ├─ en/                 İngilizce karşılıkları (covers, charms, sets, product/[slug] …)
-      ├─ admin/              giris, index (ürün listesi), urun/yeni, urun/[id], mesajlar, cikis
-      ├─ api/contact.ts      İletişim formu
-      ├─ uploads/[...path]   Yüklenen fotoğrafları sunar
-      ├─ sitemap.xml.ts      Dinamik site haritası (TR+EN, hreflang)
-      └─ robots.txt.ts
+   ├─ data/catalog.mjs            ← ÜRÜN BİLGİLERİ BURADA (ad, fiyat, renk, stok…)
+   ├─ lib/                        db.ts (ürün + fotoğraf okuma), i18n.ts (yollar, metinler),
+   │                              shop.ts (fiyat, WhatsApp), art.ts (fotoğrafsız ürün çizimi)
+   ├─ styles/global.css           Tasarım sistemi
+   ├─ layouts/Base.astro
+   ├─ components/                 Header, Footer, Logo, ProductCard, ProductArt, Price, FavButton,
+   │                              ContactForm, ContactDialog, CookieBanner, Icon
+   ├─ scripts/site.ts             Tarayıcı davranışları (favoriler, para birimi, form, çerez, GA…)
+   ├─ views/                      Sayfa içerikleri (TR ve EN ortak)
+   └─ pages/                      URL'ler (TR kökte, EN /en/ altında), sitemap.xml, robots.txt, 404
 ```
 
 ---
 
 ## 3. Yerelde çalıştırma
 
-Gereksinim: **Node.js 22.23+** (MySQL **gerekmez**).
+Gereksinim: **Node.js 22.23+**.
 
 ```powershell
 npm install
+```
+
+```powershell
 npm run dev
 ```
 
 - Site: http://localhost:4321 · İngilizce: http://localhost:4321/en/
-- Admin: http://localhost:4321/admin → yerelde kullanıcı **admin**, şifre **narkissos**
-  (bu varsayılan şifre yalnızca geliştirme modunda çalışır; canlıda `.env` şarttır).
-
-`DB_HOST` tanımlı değilse site, ilk açılışta açılış ürünleriyle `data/db.json` dosyasını oluşturur ve onu kullanır. Admin panelde yaptığınız değişiklikler bu dosyaya yazılır.
+- Canlıdaki derlemeyi denemek için: `npm run build` ardından `npm run preview`.
 
 ---
 
-## 4. Ürün ekleme – adım adım
+## 4. Ürün ve fotoğraf ekleme – adım adım
 
-### A) Admin panelden (önerilen)
+Site statik olduğu için admin paneli ve veritabanı yoktur. Ürünler iki yerde tutulur ve
+**GitHub'a push ettiğiniz anda site 1–2 dakika içinde kendini günceller.**
+Bunu bilgisayarınızdan ya da doğrudan **github.com** üzerinden (dosyayı açıp ✏️ ile düzenleyerek) yapabilirsiniz.
 
-1. `https://alanadiniz.com/admin` adresine gidin ve giriş yapın.
-2. Sağ üstten **“+ Yeni ürün”**e tıklayın.
-3. **Temel bilgiler**
-   - **Kategori:** Ajanda Kılıfı / Charm / Set. (Seçime göre ilgili alanlar açılır.)
-   - **Boyut:** Kılıf ve setlerde A5, A6 veya Pocket.
-   - **Malzeme:** Kılıflarda “Hakiki Deri”; charm’larda pirinç/gümüş/ipek.
-   - **Ad (TR)** zorunlu, **Ad (EN)** İngilizce sayfada görünür.
-   - **URL (slug):** boş bırakın, addan otomatik üretilir (ör. `nergis-a5-deri-ajanda-kilifi`).
-   - **Açıklama (TR / EN).**
-4. **Renkler**
-   - Kılıflar için bir **mevsim paleti butonuna** (ör. “Kış · Durgun Su”) tıklayın; 4 renk ve mevsim otomatik dolar.
-   - Ya da **“+ Renk ekle”** ile renk kutusundan tonu seçip TR/EN adını yazın.
-5. **Görseller**
-   - “Yeni görsel ekle”den bir veya birden fazla fotoğraf seçin (beyaz fon, dikey ~1000×1200 px önerilir).
-   - Görseller otomatik olarak küçültülür ve **WebP**’ye çevrilir.
-   - Mevcut görsellerde **“Tut”** işaretini kaldırırsanız görsel silinir; **“Sıra”** ile ilk görseli (kapak) belirlersiniz.
-6. **Fiyat & stok** – TL fiyatı (zorunlu), USD fiyatı, stok durumu (Stokta / Son birkaç adet / Sipariş üzerine / Tükendi).
-   - **Sitede yayında:** işareti kaldırırsanız ürün gizlenir ama silinmez.
-   - **Öne çıkan:** ana sayfadaki “Öne çıkan kılıflar” ve charm vitrininde önce gösterilir.
-   - **“Yeni” etiketi:** kartta “Yeni” rozeti + ana sayfada “Yeni gelenler”.
-   - **Sıralama:** küçük sayı listede önce gelir.
-7. **Sınıflandırma**
-   - **Mevsim:** filtreler ve “Bu kılıfa yakışan charm’lar” önerisi için kullanılır.
-   - **Tema** (charm): Gök cisimleri / Burçlar / Mevsimler / Kişisel.
-   - **Charm türü** ve **çizim simgesi** (fotoğraf yokken gösterilecek çizim).
-   - **Set için:** kitapçık türü (sudoku / çengel / kelime avı) ve setteki charm.
-8. **Kaydet.** Ürün anında sitede görünür (“Sitede gör ↗” ile kontrol edin).
+### A) Fotoğraf eklemek
+1. `public/urunler/` içinde ürünün **slug**'ı adında bir klasör açın.
+   Slug, ürün adresinin son kısmıdır: `/urun/`**`nergis-a5-deri-ajanda-kilifi`**
+2. Fotoğrafları `1.jpg`, `2.jpg`, `3.jpg` … diye adlandırıp içine koyun. Sıra dosya adına göredir; **1 kapak görselidir**.
+3. **Kılıf ve setlerde:** ilk fotoğrafları **renk sırasıyla** koyun (1 = 1. renk, 2 = 2. renk …).
+   Ürün sayfasında renk seçince doğru fotoğraf açılır; ana sayfa ve Kombin önizlemesi de bunu kullanır.
+   Ek (detay) fotoğrafları renklerden sonra ekleyin.
+4. Fotoğraflar büyükse küçültün: `npm run photos` (hepsini 1200 px WebP yapar, orijinali siler).
+5. Commit + push. Fotoğrafı olmayan ürünlerde geçici olarak çizim gösterilir.
 
-**Düzenleme:** Ürün listesinde **Düzenle** → değiştirin → Kaydet.
-**Silme:** Düzenleme sayfasının altındaki **“Kalıcı olarak sil”** (fotoğrafları da siler). Geçici kaldırmak için “Sitede yayında” işaretini kaldırın.
-**Mesajlar:** İletişim formundan gelenler **Mesajlar** sekmesinde; okundu işaretleyebilir, WhatsApp’tan yanıtlayabilirsiniz.
+   github.com üzerinden: klasöre girin → **Add file → Upload files** → klasör adını yolda yazın
+   (ör. `public/urunler/nergis-a5-deri-ajanda-kilifi/`) → fotoğrafları sürükleyin → **Commit changes**.
 
-### B) Toplu ilk yükleme (geliştirici)
-Açılış ürünleri `src/data/catalog.mjs` içindedir. Bu dosyayı düzenleyip:
-```powershell
-npm run db:setup -- --force
-```
-komutu MySQL’deki ürünleri silip listeyi yeniden yükler (**dikkat:** admin panelde yapılan ürün değişiklikleri silinir).
+### B) Ürün bilgisi değiştirmek / yeni ürün eklemek
+Tüm ürünler `src/data/catalog.mjs` dosyasındadır:
+- **Kılıflar** mevsim × boyuttan otomatik üretilir (`covers()`); fiyatlar `PRICES`, açıklamalar `SIZE_DESC` ve `SEASONS` içinde.
+- **Charm'lar** `CHARM_SEED` listesindedir. Yeni charm için listeye bir satır ekleyin:
+  ```js
+  { slug: 'ay-yildiz-kolye-ucu', type: 'kolye', theme: 'gok', icon: 'moon', tr: 'Ay Yıldız Kolye Ucu', en: 'Moon & Star Pendant', try: 420, usd: 13, isNew: true },
+  ```
+  `type`: kolye / atas / kalem / puskul / harf · `theme`: gok / burc / mevsim / kisisel · `featured: true` ana sayfa vitrininde öne alır.
+- **Setler** `SET_SEED` listesindedir (mevsim, kitapçık türü, setteki charm).
+- Bir ürünü gizlemek için ürün nesnesine `published: false` ekleyin.
+- **Stok:** `stock` alanı — `in_stock`, `low_stock`, `preorder`, `out_of_stock`.
 
-### Yeni mevsim rengi / tema eklemek
-Mevsim paletleri, temalar, charm türleri ve kitapçık türleri `src/data/catalog.mjs` dosyasındaki sözlüklerdedir. Yeni bir **tema** veya **tür** eklerseniz `db/schema.sql` içindeki ilgili `ENUM` listesine de ekleyip MySQL’de `ALTER TABLE` çalıştırın.
+### C) İletişim formu
+Sunucu olmadığı için form varsayılan olarak mesajı **WhatsApp'ta hazır açar**. Formların e-posta ile gelmesini isterseniz
+ücretsiz bir form servisi (ör. Formspree) hesabı açıp verdiği adresi `PUBLIC_FORM_ENDPOINT` değişkenine girin.
 
 ---
 
-## 5. Canlıya alma (Hostinger – Node.js)
+## 5. Canlıya alma (GitHub Actions → GitHub Pages)
 
-> Hostinger’ın **Node.js uygulaması** destekleyen bir planı gerekir (Business / Cloud veya VPS).
-
-1. **Veritabanı:** hPanel → *Veritabanları → MySQL* → yeni veritabanı + kullanıcı oluşturun.
-2. **.env:** `.env.example` dosyasını `.env` olarak kopyalayıp doldurun:
+İlk kurulum (bir kez):
+1. Kodu GitHub'a gönderin (dal adı **main** olmalı):
    ```powershell
-   npm run admin:hash -- "güçlü-bir-şifre"
+   git branch -M main
    ```
-   çıktısındaki `ADMIN_PASSWORD_HASH` ve `SESSION_SECRET` satırlarını `.env`’e yapıştırın. `DB_*`, `SITE_URL`, `PUBLIC_GA_ID` alanlarını doldurun.
-3. **Kurulum:** sunucuda proje klasöründe
    ```powershell
-   npm install
-   npm run db:setup
-   npm run build
+   git push -u origin main
    ```
-4. **Başlatma:** hPanel → *Node.js* → uygulama giriş dosyası **`dist/server/entry.mjs`** (ya da `npm start`). `PORT` değişkenini Hostinger verir.
-5. **Kalıcı klasörler:** `uploads/` klasörü yüklenen fotoğrafları tutar; yeniden dağıtımda silinmemesine dikkat edin (yedekleyin).
-6. Alan adı bağlandığında `.env` → `SITE_URL=https://alanadiniz.com` yapıp yeniden derleyin. Google Search Console’a `https://alanadiniz.com/sitemap.xml` adresini ekleyin.
+2. GitHub'da depo → **Settings → Pages → Build and deployment → Source: GitHub Actions** seçin.
+3. **Actions** sekmesinde “Siteyi yayınla” iş akışını izleyin. Bitince site şu adreste açılır:
+   **https://smtardaa.github.io/narkissos/**
+4. İsteğe bağlı ayarlar: **Settings → Secrets and variables → Actions → Variables** sekmesinden
+   aşağıdaki tablodaki değişkenleri ekleyin (ör. `PUBLIC_INSTAGRAM`). Sonra Actions'tan iş akışını yeniden çalıştırın.
+
+Sonrası: `main` dalına her push'ta site otomatik derlenip yayınlanır.
+
+> **Not:** Ücretsiz GitHub planında Pages yalnızca **public** depolarda çalışır; özel (private) depoda Pages için ücretli plan gerekir.
+> Pages'te yayınlanan site her durumda herkese açıktır.
+
+**Kendi alan adınız:** Settings → Pages → *Custom domain* alanına alan adını yazın ve alan adı sağlayıcınızda DNS kaydını
+GitHub'ın gösterdiği gibi ayarlayın. İş akışı adresi ve alt klasörü otomatik algılar; ek ayar gerekmez.
 
 ---
 
-## 6. Sonradan eklenecekler için ayarlar (.env)
+## 6. Ayarlar (yerelde .env, canlıda GitHub → Actions Variables)
 
 | Değişken | Ne işe yarar |
 |---|---|
@@ -171,6 +147,7 @@ Mevsim paletleri, temalar, charm türleri ve kitapçık türleri `src/data/catal
 | `PUBLIC_ETSY`, `PUBLIC_SHOPIER` | Doldurulunca footer ve İletişim sayfasında mağaza linkleri çıkar |
 | `PUBLIC_GA_ID` | Google Analytics 4 ölçüm kimliği. Ziyaretçi çerez onayı verince yüklenir. WhatsApp tıklamaları ve form gönderimleri olay olarak ölçülür |
 | `PUBLIC_USD_RATE` | Doluysa USD fiyatları TL fiyatından bu kurla hesaplanır; boşsa ürünlerdeki USD fiyatı kullanılır |
+| `PUBLIC_FORM_ENDPOINT` | İsteğe bağlı form servisi adresi (Formspree vb.). Boşsa iletişim formu WhatsApp'ı açar |
 
 ---
 
@@ -187,7 +164,7 @@ Mevsim paletleri, temalar, charm türleri ve kitapçık türleri `src/data/catal
 - **Yasal metinler:** `src/views/Legal.astro` – köşeli parantezli alanları (unvan, adres, vergi no, e-posta) doldurup bir hukukçuya kontrol ettirin.
 
 ## 9. Performans, SEO, erişilebilirlik notları
-- Sunucu tarafı render, JS yalnızca etkileşimli parçalarda; görseller WebP + lazy-load; fontlar `display=swap`.
+- Statik HTML, JS yalnızca etkileşimli parçalarda; görseller WebP + lazy-load; fontlar `display=swap`.
 - Ürün sayfalarında **Product** + **BreadcrumbList**, SSS’de **FAQPage**, tüm sayfalarda **Organization** şeması; `og:` etiketleri ve `public/og-default.png`.
 - Klavye ile gezinme (odak çerçeveleri, “İçeriğe geç” bağlantısı, galeri ok tuşları), `prefers-reduced-motion` desteği, AA kontrastlı metin renkleri.
-- Lighthouse ölçümü için: `npm run build && npm start` → Chrome DevTools → Lighthouse (mobil).
+- Lighthouse ölçümü için: `npm run build` ardından `npm run preview` → Chrome DevTools → Lighthouse (mobil).

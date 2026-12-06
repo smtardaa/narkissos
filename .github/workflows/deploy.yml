@@ -1,0 +1,65 @@
+# Narkissos → GitHub Pages
+# main dalına her push'ta site derlenir ve yayınlanır.
+# İlk kurulum: GitHub'da Settings → Pages → Source: "GitHub Actions" seçin.
+name: Siteyi yayınla
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Pages ayarlarını al
+        id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Paketleri kur
+        run: npm ci
+
+      - name: Siteyi derle
+        run: npm run build
+        env:
+          # Kendi alan adınızı bağladığınızda SITE_URL ve BASE_PATH otomatik güncellenir
+          SITE_URL: ${{ steps.pages.outputs.origin }}
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          # Settings → Secrets and variables → Actions → Variables
+          PUBLIC_WHATSAPP: ${{ vars.PUBLIC_WHATSAPP }}
+          PUBLIC_INSTAGRAM: ${{ vars.PUBLIC_INSTAGRAM }}
+          PUBLIC_ETSY: ${{ vars.PUBLIC_ETSY }}
+          PUBLIC_SHOPIER: ${{ vars.PUBLIC_SHOPIER }}
+          PUBLIC_GA_ID: ${{ vars.PUBLIC_GA_ID }}
+          PUBLIC_USD_RATE: ${{ vars.PUBLIC_USD_RATE }}
+          PUBLIC_FORM_ENDPOINT: ${{ vars.PUBLIC_FORM_ENDPOINT }}
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

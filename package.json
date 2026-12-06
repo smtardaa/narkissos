@@ -1,14 +1,12 @@
 {
   "name": "narkissos",
   "version": "1.0.0",
-  "description": "Narkissos – deri ajanda kılıfı & charm katalog sitesi",
+  "description": "Narkissos – deri ajanda kılıfı & charm katalog sitesi (statik, GitHub Pages)",
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "start": "node ./dist/server/entry.mjs",
-    "db:setup": "node scripts/db-setup.mjs",
-    "admin:hash": "node scripts/hash-password.mjs",
+    "photos": "node scripts/optimize-photos.mjs",
     "og": "node scripts/og-image.mjs",
     "demo:photos": "node scripts/demo-photos.mjs"
   },
@@ -16,13 +14,13 @@
   "license": "ISC",
   "type": "module",
   "dependencies": {
-    "@astrojs/node": "^11.1.15",
-    "astro": "^7.4.14",
-    "mysql2": "^3.26.1",
-    "sharp": "^0.35.6"
+    "astro": "^7.4.14"
   },
   "engines": {
     "node": ">=22.23"
   },
-  "private": true
+  "private": true,
+  "devDependencies": {
+    "sharp": "^0.35.6"
+  }
 }

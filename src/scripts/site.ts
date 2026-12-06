@@ -128,12 +128,27 @@ document.addEventListener('submit', async (e) => {
   if (!form.checkValidity()) { form.reportValidity(); return; }
   btn.disabled = true; btn.textContent = btn.dataset.sending!;
   status.className = 'status'; status.textContent = '';
+  const fd = new FormData(form);
   try {
-    const res = await fetch('/api/contact', { method: 'POST', body: new FormData(form) });
-    if (!res.ok) throw new Error(String(res.status));
-    status.textContent = status.dataset.ok!; status.classList.add('ok');
+    if (fd.get('website')) throw new Error('spam');
+    const endpoint = form.dataset.endpoint;
+    if (endpoint) {
+      // Formspree vb. bir form servisine gönder
+      const res = await fetch(endpoint, { method: 'POST', body: fd, headers: { Accept: 'application/json' } });
+      if (!res.ok) throw new Error(String(res.status));
+      status.textContent = status.dataset.ok!;
+      gtagEvent('generate_lead', { method: 'form' });
+    } else {
+      // Sunucu yok: mesajı WhatsApp'ta hazır aç
+      const v = (k: string) => String(fd.get(k) || '').trim();
+      const details = [v('name'), v('email'), v('phone'), v('product')].filter(Boolean).map((x) => `• ${x}`);
+      const text = [form.dataset.waIntro || '', ...details, '', v('message')].join('\n');
+      window.open(`https://wa.me/${form.dataset.wa}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+      status.textContent = form.dataset.waDone!;
+      gtagEvent('generate_lead', { method: 'form_whatsapp' });
+    }
+    status.classList.add('ok');
     form.reset();
-    gtagEvent('generate_lead', { method: 'form' });
   } catch {
     status.textContent = status.dataset.err!; status.classList.add('err');
   } finally {

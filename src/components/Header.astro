@@ -21,9 +21,6 @@ const navSecondary = [
 const isActive = (href: string) => path === href || path.startsWith(href + '/');
 ---
 <header class="site-header" data-header>
-  <div class="bar">
-    <span>{lang === 'tr' ? 'El yapımı hakiki deri' : 'Handmade genuine leather'}</span><span class="bar__more"> · {lang === 'tr' ? 'İsim baskısı ile kişiselleştirme' : 'Personalised with your name'}</span>
-  </div>
   <div class="container head">
     <div class="head__left">
       <button class="icon-btn menu-btn" type="button" aria-label={_('menu')} aria-controls="mobile-nav" aria-expanded="false" data-menu-open>
@@ -100,9 +97,6 @@ const isActive = (href: string) => path === href || path.startsWith(href + '/');
   .site-header { position: sticky; top: 0; z-index: 50; background: rgba(255, 255, 255, .92); backdrop-filter: saturate(1.4) blur(12px); -webkit-backdrop-filter: saturate(1.4) blur(12px); border-bottom: 1px solid transparent; transition: border-color .3s, transform .45s var(--ease); }
   .site-header.is-scrolled { border-bottom-color: var(--line); }
   .site-header.is-hidden { transform: translateY(-100%); }
-  .bar { background: var(--green); color: #fff; text-align: center; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; padding: .55rem 1rem; }
-  .bar__more { display: none; }
-  @media (min-width: 640px) { .bar__more { display: inline; } }
   .head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: var(--header-h); }
   .head__left, .head__right { display: flex; align-items: center; gap: .25rem; }
   .head__right { justify-content: flex-end; }
